@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Regions Formed by Equal-Angle Rays from an Equilateral Triangle (OEIS A338122)"
+  description: >-
+    Unconditional affirmative Lean 4 proof of Lars Blomberg's October 2020
+    conjectures on OEIS A338122, with companion AMS LaTeX paper in
+    paper/oeis_a338122.tex. Placing three points at the vertices of an
+    equilateral triangle inscribed in the unit circle in C and emitting n >= 1
+    evenly spaced rays from each vertex (starting along the outward radial ray
+    and terminating any ray that meets another vertex at that vertex), proves
+    both the exact fourteen-row mod-120 quasi-polynomial closed form
+    4 * regionCount n = 3 * n^2 + linearCoeff n * n + constCoeff n for every
+    n >= 1 (including the 48 sporadic pentagon-triangle triple concurrencies
+    occurring if and only if 60 | n) and the inhomogeneous order-76 linear
+    recurrence regionCount n = 2160 - regionCount (n - 4) +
+    regionCount (n - 12) + regionCount (n - 16) + regionCount (n - 60) +
+    regionCount (n - 64) - regionCount (n - 72) - regionCount (n - 76) for all
+    n > 78.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.CO", "math.MG", "math.NT"]
+  msc2020: ["52C30", "05A15", "11R18", "51M04"]
+
+sources:
+  - title: "Regions Formed by Equal-Angle Rays from an Equilateral Triangle: Proof of the Conjectures in OEIS A338122"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a338122.tex"
+    relationship: "other"
+    note: "Original complete unconditional proof of both the mod-120 quasi-polynomial closed form and the order-76 linear recurrence conjectured by Lars Blomberg for OEIS A338122, via Mann's structure theorem for six-term vanishing sums of roots of unity, exact three-sine concurrency classification and enumeration, and a self-contained vertical sweep-line decomposition of the complement, formalized in Lean 4 from three Mathlib imports with companion AMS LaTeX paper (paper/oeis_a338122.tex, paper/oeis_a338122.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sequence A338122 in The On-Line Encyclopedia of Integer Sequences"
+    authors:
+      - "Lars Blomberg"
+    id: "https://oeis.org/A338122"
+    type: "website"
+    location: "OEIS Foundation Inc., https://oeis.org/A338122 (2020)"
+    relationship: "background"
+    note: "Introduces a(n) as the number of planar regions formed by drawing n evenly spaced rays from each of three evenly spaced points on a circle (starting radially outward and stopping any ray at the first other vertex hit), and states the conjectured fourteen-row mod-120 closed form for n >= 1 and order-76 inhomogeneous recurrence for n > 78."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On linear relations between roots of unity"
+    authors:
+      - "Henry B. Mann"
+    type: "paper"
+    location: "Mathematika 12 (1965), no. 2, 107-117 (doi:10.1112/S0025579300005210)"
+    relationship: "background"
+    note: "Establishes the squarefree conductor and prime divisor bounds for minimal vanishing sums of roots of unity together with the classification of six-term vanishing sums including the irreducible pentagon-triangle relation of conductor 30."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing cyclotomic and arrangement-theoretic proof discovery, self-contained Lean 4 formalization over three Mathlib modules, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from Lars Blomberg's conjectures on OEIS A338122 (October 2020); formalized directly over three Mathlib imports without sorry, decide, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents established the self-contained proof of Mann's six-term theorem, the five-branch rational three-sine classification, the vertical sweep-line component-count theorem, and the exact pairwise and triple concurrency counts, wrote OeisA338122.lean, and prepared paper/oeis_a338122.tex."
+
+fidelity:
+  divergences: >-
+    None. The definition rootPoint m i = Complex.exp ((2 * Real.pi * i / m : R)
+    * Complex.I) places the three vertices at rootPoint 3 i (i < 3) on the unit
+    circle; trace n forms the exact union over i < 3 and j < n of the closed
+    rays from rootPoint 3 i in direction rootPoint 3 i * rootPoint n j (with
+    j = 0 radially outward from the origin), truncating each ray at the first
+    parameter u >= 0 where it meets another vertex rootPoint 3 k (k != i);
+    regionCount n = (Nat.card (ConnectedComponents ((trace n)^c)) : Z) counts
+    all bounded and unbounded connected components of the complement in C;
+    linearCoeff and constCoeff encode the exact fourteen-row mod-120 table of
+    OEIS A338122; and oeis_a338122 states the exact conjectured order-76
+    inhomogeneous recurrence for all n > 78.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across both exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), independent brute-force verification of pairwise crossings, all four disjoint triple concurrency classes (including all 48 sporadic concurrencies at n = 60), all 52 tabulated terms of OEIS A338122 and companion counts for OEIS A338123 and A338124, and programmatic declaration-level alignment and citation verification against paper/oeis_a338122.tex."
+
+alignment:
+  namespace: "OeisA338122"
+  statements:
+    - source: "Theorem 1.1 (paper/oeis_a338122.tex); exact fourteen-row mod-120 quasi-polynomial closed form for OEIS A338122"
+      lean: "OeisA338122.regionCount_closed_form"
+      module: "OeisA338122"
+      status: "proved"
+      note: "Proves 4 * regionCount n = 3 * n^2 + linearCoeff n * n + constCoeff n for every integer n >= 1, matching all fourteen congruence classes modulo 120 conjectured by Lars Blomberg in OEIS A338122."
+    - source: "Theorem 1.2 (paper/oeis_a338122.tex); affirmative resolution of the order-76 inhomogeneous linear recurrence conjecture for OEIS A338122"
+      lean: "OeisA338122.oeis_a338122"
+      module: "OeisA338122"
+      status: "proved"
+      note: "Proves regionCount n = 2160 - regionCount (n - 4) + regionCount (n - 12) + regionCount (n - 16) + regionCount (n - 60) + regionCount (n - 64) - regionCount (n - 72) - regionCount (n - 76) for all n > 78."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Sequence A338122 and its quasi-polynomial closed-form and recurrence conjectures introduced by Lars Blomberg in The On-Line Encyclopedia of Integer Sequences (October 2020)."

@@ -1,0 +1,1465 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amssymb,mathtools}
+\usepackage{array,booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\setlength{\textwidth}{6.1in}
+\setlength{\textheight}{8.6in}
+\calclayout
+\emergencystretch=1.5em
+\raggedbottom
+
+\newcommand{\lu}{\char`\_\allowbreak}
+\newcommand{\leandecl}[1]{\texttt{#1}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\RePt}{\mathrm{Re}}
+\newcommand{\ImPt}{\mathrm{Im}}
+\newcommand{\crs}{\mathrm{crs}}
+\newcommand{\lcmop}{\mathrm{lcm}}
+\newcommand{\pairOk}{\mathrm{pairOk}}
+\newcommand{\tripleOk}{\mathrm{tripleOk}}
+\newcommand{\carr}{\mathrm{carrier}}
+\newcommand{\OutSet}{\mathrm{Out}}
+\newcommand{\noneTag}{\mathrm{none}}
+\newcommand{\parMap}{\mathrm{par}}
+\newcommand{\incSet}{\mathrm{inc}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\title[Equal-Angle Rays from an Equilateral Triangle (OEIS A338122)]{Regions Formed by Equal-Angle Rays from an\\Equilateral Triangle: Proof of the Conjectures\\in OEIS A338122}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 52C30, 05A15; Secondary 11R18, 51M04}
+\keywords{Planar ray arrangements, equilateral triangle, vanishing sums of roots of unity, Mann's theorem, sporadic concurrencies, quasi-polynomials, OEIS A338122}
+
+\begin{document}
+
+\begin{abstract}
+Place three points $V_0, V_1, V_2$ at the vertices of an equilateral triangle
+inscribed in the unit circle in $\C$, and from each $V_i$ emit $n \ge 1$ rays
+separated by equal angles $2\pi/n$, starting with the outward radial ray and
+terminating any ray that encounters another vertex $V_k$ at that vertex. Let
+$a(n)$ denote the number of connected components of the complement of the
+resulting closed union of rays in $\C$, recorded as sequence A338122 in the
+On-Line Encyclopedia of Integer Sequences by Lars Blomberg (October 2020).
+Using the irreducibility of the rational cyclotomic polynomials to establish
+Mann's structure theorem for six-term vanishing sums of roots of unity, we
+classify all interior three-ray concurrencies via an exact three-sine
+determinant identity into reflection-axis triples, an antipodal family when
+$4 \mid n$, circumcircle concurrencies when $6 \mid n$, and precisely $48$
+sporadic pentagon-triangle concurrencies occurring if and only if $60 \mid n$,
+while no interior point lies on four or more rays because there are only three
+source vertices and rays from a common vertex are interior-disjoint. Combining
+exact counts of pairwise crossings and triple concurrencies with a
+self-contained vertical sweep-line decomposition of the complement, we prove
+Blomberg's conjectured fourteen-row quasi-polynomial formula
+$4 a(n) = 3 n^2 + b(n) n + c(n)$ of period $120$ for every integer $n \ge 1$
+and deduce the conjectured order-$76$ inhomogeneous linear recurrence
+\[
+  a(n) = 2160 - a(n-4) + a(n-12) + a(n-16)
+    + a(n-60) + a(n-64) - a(n-72) - a(n-76)
+\]
+for all $n \ge 77$ (and in particular for all $n > 78$). The complete proof is
+formalized in Lean~4 and verified from the standard axioms alone.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+\subsection{The equilateral-triangle ray arrangement}\label{subsec:setup}
+
+For positive integers $m$ and nonnegative integers $i$, write
+\[
+  \omega(m, i) = \exp\!\left(\frac{2\pi \ii\, i}{m}\right) \in \C,
+\]
+and let $V_i = \omega(3, i)$ for $i \in \{0, 1, 2\}$ denote the three vertices
+of the regular triangle inscribed in the unit circle $|z| = 1$. Given an
+integer $n \ge 1$, draw from each vertex $V_i$ the $n$ unit-direction rays
+\[
+  R_{i, j}(t) = V_i + t\, u_{i, j}, \qquad u_{i, j} = V_i\, \omega(n, j)
+  \qquad (0 \le j < n,\ t \ge 0),
+\]
+so that the initial ray $j = 0$ points radially outward along $V_i$, and
+truncate any ray that meets another vertex $V_k$ ($k \ne i$) at the least
+parameter $u \ge 0$ with $R_{i, j}(u) = V_k$. Concretely, define the closed
+planar trace
+\begin{equation}\label{eq:trace}
+  \mathcal{T}_n = \bigl\{\, V_i + t\, u_{i, j} :
+    0 \le i < 3,\ 0 \le j < n,\ t \ge 0,
+    \text{ and } t \le u \text{ if } V_k = V_i + u\, u_{i, j}\
+    (k \ne i,\ u \ge 0) \,\bigr\},
+\end{equation}
+and define the region count
+\[
+  a(n) = \bigl|\pi_0(\C \setminus \mathcal{T}_n)\bigr| \in \Z,
+\]
+counting all connected components of the complement
+$\C \setminus \mathcal{T}_n$, both bounded and unbounded. Its initial values
+for $n = 1, 2, \dots, 20$ are
+\[
+  1,\ 6,\ 10,\ 18,\ 31,\ 30,\ 58,\ 60,\ 73,\ 90,\
+  118,\ 72,\ 160,\ 168,\ 187,\ 204,\ 262,\ 240,\ 325,\ 306,
+\]
+with pronounced dips at multiples of $12$ and an additional sporadic drop of
+$48$ regions at every multiple of $60$, such as $a(12) = 72$, $a(24) = 324$,
+$a(60) = 2304$, and $a(120) = 10020$.
+
+Lars Blomberg introduced the sequence $a(n)$ in the On-Line Encyclopedia of
+Integer Sequences on October~11, 2020 as entry A338122~\cite{Blo20a}, together
+with the companion vertex sequence A338123~\cite{Blo20b} and edge sequence
+A338124~\cite{Blo20c}. On October~25, 2020, on the basis of numerical
+computation up to $n = 800$, Blomberg conjectured an explicit fourteen-row
+quasi-polynomial closed form of period $120$ for $a(n)$ together with an
+inhomogeneous linear recurrence of order $76$ for all
+$n > 78$~\cite{Blo20a}. Both conjectures remained unproved.
+
+The arithmetic subtlety of $a(n)$ parallels the enumeration by Poonen and
+Rubinstein~\cite{PR98} of the interior intersection points and regions formed
+by the diagonals of a regular $n$-gon, which rests on the classification of
+vanishing sums of roots of unity initiated by Mann~\cite{Man65}, developed for
+trigonometric Diophantine equations by Conway and Jones~\cite{CJ76}, and
+extended to higher lengths by Lam and Leung~\cite{LL00}; see also
+Zaslavsky~\cite{Zas75} for general region-counting formulas in hyperplane
+arrangements and Fried~\cite{Fri26} for recent elementary resolutions of
+enumerative and geometric conjectures from the OEIS. For the
+equilateral-triangle ray arrangement $\mathcal{T}_n$, every interior
+intersection involves at most three rays (at most one from each of
+$V_0, V_1, V_2$), and three-ray concurrency converts directly into the
+symmetric three-sine equation $\sin\psi_0 + \sin\psi_1 + \sin\psi_2 = 0$ in
+rational multiples of $2\pi$, a six-term vanishing sum of roots of unity whose
+sole irreducible primitive solutions are the pentagon-triangle relations of
+conductor $30$ discovered by Mann~\cite[Theorem~2]{Man65}. This explains both
+why the quasi-polynomial period of $a(n)$ is $\lcmop(24, 60) = 120$ and why no
+further sporadic concurrencies arise beyond $n = 60$.
+
+\subsection{Statement of main results}\label{subsec:results}
+
+Define the $12$-periodic linear coefficient $b : \N \to \Z$ and the
+$120$-periodic constant coefficient $c : \N \to \Z$ according to
+Table~\ref{tab:coeffs}.
+
+\begin{table}[ht]
+\centering
+\caption{Coefficients in the exact closed form $4 a(n) = 3 n^2 + b(n) n + c(n)$
+for all $n \ge 1$, matching Blomberg's fourteen-row table in OEIS
+A338122~\cite{Blo20a}.}\label{tab:coeffs}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Residue $n \bmod m$ & Modulus $m$ & $b(n)$ & $c(n)$ \\
+\midrule
+$1$ & $12$ & $11$ & $-10$ \\
+$2, 10$ & $12$ & $6$ & $0$ \\
+$3$ & $12$ & $5$ & $-2$ \\
+$5$ & $12$ & $11$ & $-6$ \\
+$6$ & $12$ & $-2$ & $24$ \\
+$7$ & $12$ & $11$ & $8$ \\
+$9$ & $12$ & $5$ & $4$ \\
+$11$ & $12$ & $11$ & $-12$ \\
+$4, 20$ & $24$ & $0$ & $24$ \\
+$8, 16$ & $24$ & $0$ & $48$ \\
+$0$ & $120$ & $-26$ & $0$ \\
+$12, 36, 84, 108$ & $120$ & $-26$ & $168$ \\
+$24, 48, 72, 96$ & $120$ & $-26$ & $192$ \\
+$60$ & $120$ & $-26$ & $-24$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Equivalently, $b(n) = -26$ if $n \equiv 0 \pmod{12}$, $b(n) = 0$ if
+$n \equiv 4, 8 \pmod{12}$, $b(n) = -2$ if $n \equiv 6 \pmod{12}$, $b(n) = 6$ if
+$n \equiv 2, 10 \pmod{12}$, $b(n) = 5$ if $n \equiv 3, 9 \pmod{12}$, and
+$b(n) = 11$ if $n \equiv 1, 5, 7, 11 \pmod{12}$. On multiples of $12$, the four
+rows of modulus $120$ decompose as a $24$-periodic term minus a $60$-periodic
+sporadic penalty:
+\[
+  c(n) = \begin{cases}
+    168 - 192\,\ind_{60 \mid n} & \text{if } n \equiv 12 \pmod{24}, \\
+    192 - 192\,\ind_{60 \mid n} & \text{if } n \equiv 0 \pmod{24},
+  \end{cases}
+\]
+since $168 - 192 = -24$ when $n \equiv 60 \pmod{120}$ and $192 - 192 = 0$ when
+$n \equiv 0 \pmod{120}$.
+
+\begin{theorem}[Exact mod-$120$ closed form;
+\leandecl{OeisA338122.regionCount\lu closed\lu form}]\label{thm:closed}
+For every integer $n \ge 1$, the complement $\C \setminus \mathcal{T}_n$ has
+finitely many connected components and its cardinality $a(n)$ satisfies
+\begin{equation}\label{eq:closed}
+  4\, a(n) = 3 n^2 + b(n)\, n + c(n),
+\end{equation}
+where $b(n)$ and $c(n)$ are given by Table~\ref{tab:coeffs}.
+\end{theorem}
+
+\begin{theorem}[Order-$76$ recurrence for OEIS A338122;
+\leandecl{OeisA338122.oeis\lu a338122}]\label{thm:rec}
+For every integer $n > 78$ (and indeed for every integer $n \ge 77$),
+\begin{equation}\label{eq:rec}
+  a(n) = 2160 - a(n-4) + a(n-12) + a(n-16)
+    + a(n-60) + a(n-64) - a(n-72) - a(n-76).
+\end{equation}
+\end{theorem}
+
+\begin{remark}[Sharpness of threshold and companion sequences A338123 and
+A338124]\label{rem:companion}
+At $n = 0$ the trace $\mathcal{T}_0 = \emptyset$ leaves $a(0) = 1$ connected
+component, whereas evaluating the $n \equiv 0 \pmod{120}$ polynomial at $n = 0$
+yields $0$; consequently at $n = 76$ the right-hand side of~\eqref{eq:rec}
+equals $4337$ while $a(76) = 4338$, so $n \ge 77$ is the exact threshold of the
+inhomogeneous recurrence. Passing to first differences yields the homogeneous
+order-$77$ recurrence $(I - S)(I + S^4)(I - S^{12})(I - S^{60}) a(n) = 0$ for
+all $n \ge 78$, where $(S f)(n) = f(n - 1)$. Furthermore, if $P(n)$ denotes the
+pairwise crossing count of Proposition~\ref{prop:pair} and $T(n)$ denotes the
+triple concurrency count of Theorem~\ref{thm:triple}, then for every $n \ge 2$
+the planar arrangement $\mathcal{T}_n$ has
+\[
+  V_{\mathrm{fin}}(n) = 3 + 3 P(n) - 2 T(n)
+\]
+finite vertices and
+\[
+  F(n) = \bigl(3 n - 3\,\ind_{12 \mid n}\bigr) + 6 P(n) - 3 T(n)
+\]
+one-dimensional open strata (bounded open segments and unbounded open
+half-rays), of which $R_\infty(n) = 3 n - 6\,\ind_{12 \mid n}$ are unbounded
+open half-rays and $F(n) - R_\infty(n)$ are bounded open segments, satisfying
+$1 + F(n) - V_{\mathrm{fin}}(n) = a(n)$ for all $n \ge 2$ as well as
+$(I + S^4)(I - S^{12})(I - S^{60}) V_{\mathrm{fin}}(n) = 2160$ and
+$(I + S^4)(I - S^{12})(I - S^{60}) F(n) = 4320$ for all $n > 78$. For $n \ge 3$,
+terminating all unbounded rays on an enclosing circle strictly surrounding
+every finite vertex adds $R_\infty(n)$ boundary vertices and $R_\infty(n)$
+circle arcs, giving $V_{\mathrm{fin}}(n) + R_\infty(n)$ total vertices and
+$F(n) + R_\infty(n)$ total edges, in exact agreement with the companion
+entries~\cite{Blo20b,Blo20c}.
+\end{remark}
+
+\subsection{Organization of the proof}\label{subsec:org}
+
+Section~\ref{sec:mann} proves Mann's structure theorem for six-term vanishing
+sums of roots of unity from the irreducibility of the rational cyclotomic
+polynomials and derives a complete five-branch classification of solutions to
+$\sin(2\pi q_0/n) + \sin(2\pi q_1/n) + \sin(2\pi q_2/n) = 0$ with
+$0 \le q_k < n$. Section~\ref{sec:sweep} establishes the general-position
+vertical sweep-line formula $|\pi_0(\C \setminus \carr(G))| = 1 + F - K$ for
+finite arrangements of non-vertical open line segments, half-rays, and lines
+whose $K \ge 1$ vertices have distinct real parts and positive rightward
+out-degree. Section~\ref{sec:geom} analyzes the ray truncation, pairwise
+crossings, and three-sine concurrency condition for $\mathcal{T}_n$, proves
+$a(1) = 1$, and applies a generic unit rotation to obtain
+$a(n) = (3 n - 2 - 3\,\ind_{12 \mid n}) + 3 P(n) - T(n)$ for every $n \ge 2$.
+Section~\ref{sec:counts} evaluates $4 P(n)$ and each disjoint concurrency class
+$A_1(n)$, $A_2(n)$, $B_1(n)$, and $C(n) = 48\,\ind_{60 \mid n}$ (while ruling
+out the remaining two three-sine branches) and completes the proofs of
+Theorems~\ref{thm:closed} and~\ref{thm:rec}. Section~\ref{sec:lean} summarizes
+the Lean~4 formalization.
+
+\section{Six-term vanishing sums of roots of unity and the three-sine equation}\label{sec:mann}
+
+For $M \ge 1$, set $\zeta_M = \exp(2\pi \ii/M) \in \C$, a primitive $M$-th root
+of unity. Because the cyclotomic polynomial $\Phi_M(X) \in \Q[X]$ is the
+minimal polynomial of $\zeta_M$ over $\Q$, for every $k \in \N$ coprime to $M$
+there is a unique $\Q$-algebra endomorphism of $\Q(\zeta_M)$ sending $\zeta_M$
+to $\zeta_M^k$. In particular, if $S$ is a finite index set, $f : S \to \N$,
+and $\sum_{r \in S} \zeta_M^{f(r)} = 0$, then
+\[
+  \sum_{r \in S} \zeta_M^{k\, f(r)} = 0
+  \qquad \text{for all } k \in \N \text{ with } \gcd(k, M) = 1.
+\]
+
+\subsection{Prime-fiber decomposition and Mann's prime bound}\label{subsec:fibers}
+
+\begin{lemma}[Prime-fiber identity; \leandecl{mann\lu coprime\lu fibers}]\label{lem:fibers}
+Let $p$ be prime, let $N \ge 1$ with $p \nmid N$, and let
+$\sum_{r \in S} \zeta_{pN}^{f(r)} = 0$. Choose $u, v \in \N$ with
+$u N \equiv 1 \pmod{p}$ and $v p \equiv 1 \pmod{N}$, and set
+$c(r) = u f(r) \bmod p \in \{0, \dots, p - 1\}$ and $b(r) = v f(r) \bmod N$.
+Then $\zeta_{pN}^{f(r)} = \zeta_p^{c(r)} \zeta_N^{b(r)}$ for every $r \in S$,
+and the fiber sums
+\[
+  \alpha_c = \sum_{\substack{r \in S \\ c(r) = c}} \zeta_N^{b(r)}
+  \qquad (0 \le c < p)
+\]
+are all equal: $\alpha_c = \alpha_0$ for every $0 \le c < p$.
+\end{lemma}
+
+\begin{proof}
+By the Chinese remainder theorem, $c(r) N + b(r) p \equiv f(r) \pmod{pN}$,
+giving $\zeta_{pN}^{f(r)} = \zeta_{pN}^{c(r) N} \zeta_{pN}^{b(r) p} =
+\zeta_p^{c(r)} \zeta_N^{b(r)}$. For each $1 \le t < p$, the integer
+$k_t = t u N + v p$ satisfies $k_t \equiv t \pmod{p}$ and
+$k_t \equiv 1 \pmod{N}$, so $\gcd(k_t, pN) = 1$ and
+$k_t f(r) \equiv t c(r) N + b(r) p \pmod{pN}$. Galois conjugation by $k_t$
+yields
+\[
+  \sum_{c = 0}^{p - 1} \zeta_p^{t c}\, \alpha_c
+    = \sum_{r \in S} \zeta_{pN}^{k_t f(r)} = 0
+  \qquad (1 \le t < p).
+\]
+Fix $0 \le c_0 < p$, multiply the $t$-th relation by $\zeta_p^{t(p - c_0)}$,
+and sum over all $0 \le t < p$ (including $t = 0$). Since
+$\sum_{t = 0}^{p - 1} \zeta_p^{t(p - c_0 + c)} = p\, \delta_{c, c_0}$ for
+$0 \le c < p$, the left-hand side equals $p\, \alpha_{c_0}$ whereas only the
+$t = 0$ summand $\sum_{c = 0}^{p - 1} \alpha_c$ survives on the right. Thus
+$\alpha_{c_0} = p^{-1} \sum_{c = 0}^{p - 1} \alpha_c$ is independent of $c_0$.
+\end{proof}
+
+Call $(M, S, f)$ a \emph{minimal vanishing sum} if $S \ne \emptyset$,
+$\sum_{r \in S} \zeta_M^{f(r)} = 0$, and no nonempty proper subset
+$T \subsetneq S$ satisfies $\sum_{r \in T} \zeta_M^{f(r)} = 0$.
+
+\begin{lemma}[Mann's squarefree and prime bound~{\cite[Theorem~1]{Man65}};
+\leandecl{minVanish\lu normalize}]\label{lem:normalize}
+Let $(M, S, f)$ be a minimal vanishing sum with $M \ge 1$. Pick $r_0 \in S$,
+set $\alpha = \zeta_M^{f(r_0) \bmod M}$ (so $|\alpha| = 1$),
+$f_1(r) = (f(r) + M - (f(r_0) \bmod M)) \bmod M$,
+$g = \gcd(\{M\} \cup \{f_1(r) : r \in S\})$, $M' = M / g \ge 1$, and
+$f'(r) = f_1(r) / g$. Then $(M', S, f')$ is a minimal vanishing sum with
+$f'(r_0) = 0$, $\zeta_M^{f(r)} = \alpha\, \zeta_{M'}^{f'(r)}$ for every
+$r \in S$, no prime $p \mid M'$ divides $f'(r)$ for all $r \in S$, and every
+prime $p \mid M'$ satisfies $p^2 \nmid M'$ and $p \le |S|$.
+\end{lemma}
+
+\begin{proof}
+Dividing the exponents of $\alpha^{-1} \zeta_M^{f(r)} = \zeta_M^{f_1(r)}$ by
+$g$ preserves all partial sums and ensures that no prime $p \mid M'$ divides
+every $f'(r)$. Suppose first that $p^2 \mid M'$, say $M' = p Q$ with
+$p \mid Q$. For each $1 \le t < p$, the integer $k_t = 1 + t Q$ satisfies
+$k_t \equiv 1 \pmod{Q}$ (hence $\gcd(k_t, M') = 1$) and
+$\zeta_{pQ}^{k_t f'(r)} = \zeta_{pQ}^{f'(r)} \zeta_p^{t f'(r)}$. Averaging over
+$0 \le t < p$ cancels every term with $p \nmid f'(r)$ and gives
+$\sum_{r \in S,\, p \mid f'(r)} \zeta_{M'}^{f'(r)} = 0$. This restricted subset
+contains $r_0$ (since $f'(r_0) = 0$) and is proper (since not all $f'(r)$ are
+divisible by $p$), contradicting minimality.
+
+Hence $M'$ is squarefree. For any prime $p \mid M'$, write $M' = p N$ with
+$p \nmid N$ and apply Lemma~\ref{lem:fibers} to obtain equal fiber sums
+$\alpha_0 = \dots = \alpha_{p - 1}$ over the pairwise disjoint fibers
+$S_c = \{r \in S : c(r) = c\}$. If $\alpha_0 = 0$, then every nonempty fiber
+$S_c$ is a vanishing subsum; since $r_0 \in S_0$ (because $f'(r_0) = 0$),
+minimality forces $S_0 = S$, whence $c(r) = 0$ and $p \mid f'(r)$ for all
+$r \in S$, a contradiction. Therefore $\alpha_c = \alpha_0 \ne 0$ for every
+$0 \le c < p$, so $|S_c| \ge 1$ for all $0 \le c < p$ and
+$p \le \sum_{c = 0}^{p - 1} |S_c| = |S|$.
+\end{proof}
+
+\subsection{Mann's structure theorem for length six}\label{subsec:mann6}
+
+\begin{lemma}[Minimal sums of conductor dividing $6$;
+\leandecl{minVanish\lu dvd\lu six\lu card},
+\leandecl{minVanish\lu card\lu three}]\label{lem:dvd6}
+If $(M, S, f)$ is a minimal vanishing sum with $M \mid 6$, then
+$|S| \in \{2, 3\}$. Moreover, every minimal vanishing sum $(M, S, f)$ with
+$|S| = 3$ has the form $\{\alpha, \alpha \zeta_3, \alpha \zeta_3^2\}$ for some
+$\alpha \in \C$ with $|\alpha| = 1$.
+\end{lemma}
+
+\begin{proof}
+If $M \mid 2$, then $\zeta_M^{f(r)} \in \{1, -1\}$, so any vanishing sum
+contains both $+1$ and $-1$, giving a two-term vanishing subsum and forcing
+$|S| = 2$. If $M \mid 6$ and $3 \mid M$, write $M = 3 N$ with $N \mid 2$ and
+apply Lemma~\ref{lem:fibers} for $p = 3$: each fiber sum
+$\alpha_c = \sum_{r \in S_c} \zeta_N^{b(r)}$ ($c \in \{0, 1, 2\}$) is a sum of
+signs in $\{1, -1\}$. No fiber contains both $+1$ and $-1$ (else a two-term
+subsum $\zeta_3^c(1 + (-1)) = 0$ would contradict minimality), so each fiber is
+pure-signed and $\alpha_c = \pm |S_c|$. Since $\alpha_0 = \alpha_1 = \alpha_2$
+and $S \ne \emptyset$, we have $\alpha_c \ne 0$, so all three fibers share the
+same sign $\varepsilon \in \{1, -1\}$ and size $m = |S_0| \ge 1$. Picking one
+element from each of $S_0, S_1, S_2$ yields a three-term vanishing subsum
+$\varepsilon(1 + \zeta_3 + \zeta_3^2) = 0$, so minimality forces $m = 1$ and
+$|S| = 3$.
+
+Finally, if $(M, S, f)$ is minimal with $|S| = 3$, Lemma~\ref{lem:normalize}
+yields a normalized $(M', S, f')$ with squarefree $M'$ whose prime divisors
+satisfy $p \le 3$, hence $M' \mid 6$. We cannot have $M' \mid 2$ (as
+$|S| = 3 \ne 2$). Nor can $M' = 6$: applying Lemma~\ref{lem:fibers} for $p = 2$
+splits $S$ into fibers $S_0, S_1$ with $|S_0| + |S_1| = 3$ and
+$\sum_{r \in S_0} \zeta_3^{b(r)} = \sum_{r \in S_1} \zeta_3^{b(r)}$; neither
+fiber is empty because $r_0 \in S_0$ and $S_1 = \emptyset$ would give
+$2 \mid f'(r)$ for all $r$, so $\{|S_0|, |S_1|\} = \{1, 2\}$, whereas no sum
+$\zeta_3^u + \zeta_3^v$ equals $\zeta_3^w$ (for $u = v$ its modulus is $2$, and
+for $u \ne v$ we have $\zeta_3^u + \zeta_3^v = -\zeta_3^{3 - u - v}$, whose
+real and imaginary parts never agree with any $\zeta_3^w$). Thus $M' = 3$, and
+the three singleton fibers for $p = 3$ give
+$\{\alpha, \alpha \zeta_3, \alpha \zeta_3^2\}$.
+\end{proof}
+
+\begin{theorem}[Mann's theorem for length six~{\cite[Theorem~2]{Man65}};
+\leandecl{mann\lu six}]\label{thm:mann6}
+Let $M \ge 1$ and let $f : \{0, \dots, 5\} \to \N$ satisfy
+$\sum_{r = 0}^{5} \zeta_M^{f(r)} = 0$. Then at least one of the following three
+alternatives holds:
+\begin{enumerate}
+\item \emph{(Two-term cancellation)} There exist distinct
+  $a, b \in \{0, \dots, 5\}$ with $\zeta_M^{f(a)} + \zeta_M^{f(b)} = 0$.
+\item \emph{(Pair of equilateral triangles)} There exist
+  $\alpha_1, \alpha_2 \in \C$ with $|\alpha_1| = |\alpha_2| = 1$ and a
+  permutation $\sigma \in S_6$ such that
+  \[
+    \bigl(\zeta_M^{f(\sigma(0))}, \dots, \zeta_M^{f(\sigma(5))}\bigr)
+      = \bigl(\alpha_1,\, \alpha_1 \zeta_3,\, \alpha_1 \zeta_3^2,\,
+        \alpha_2,\, \alpha_2 \zeta_3,\, \alpha_2 \zeta_3^2\bigr).
+  \]
+\item \emph{(Sporadic pentagon-triangle relation of conductor $30$)} There
+  exist $\beta \in \C$ with $|\beta| = 1$ and a permutation $\sigma \in S_6$
+  such that
+  \[
+    \bigl(\zeta_M^{f(\sigma(0))}, \dots, \zeta_M^{f(\sigma(5))}\bigr)
+      = \beta \cdot \bigl(\zeta_5,\, \zeta_5^2,\, \zeta_5^3,\, \zeta_5^4,\,
+        \zeta_6,\, \zeta_6^5\bigr).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Every minimal vanishing subsum $T \subseteq \{0, \dots, 5\}$ satisfies
+$|T| \notin \{1, 4, 5\}$: we have $|T| \ne 1$ since $|\zeta_M^{f(a)}| = 1$;
+$|T| \ne 4$ since Lemma~\ref{lem:normalize} produces a normalized squarefree
+conductor $M'$ whose prime factors satisfy $p \le 4$ (hence $p \le 3$ and
+$M' \mid 6$), contradicting Lemma~\ref{lem:dvd6}; and $|T| \ne 5$ since the
+singleton complement would also have sum $0$. Pick a minimal vanishing subsum
+$T$. If $|T| = 2$, alternative~(1) holds. If $|T| = 3$, then the complement
+$T^{\mathrm{c}}$ has size $3$ and zero sum: if $T^{\mathrm{c}}$ is minimal,
+applying Lemma~\ref{lem:dvd6} to both $T$ and $T^{\mathrm{c}}$ yields
+alternative~(2); otherwise $T^{\mathrm{c}}$ contains a minimal subsum of size
+$2$, giving alternative~(1).
+
+Suppose finally that $T = \{0, \dots, 5\}$ is itself minimal. By
+Lemma~\ref{lem:normalize}, pass to a normalized minimal sum
+$(M', \{0, \dots, 5\}, f')$ with scale factor $\alpha$ ($|\alpha| = 1$) and
+squarefree $M'$ whose prime divisors satisfy $p \le 6$, hence $M' \mid 30$. By
+Lemma~\ref{lem:dvd6} we cannot have $M' \mid 6$, so $5 \mid M'$; write
+$M' = 5 N$ with $N \mid 6$ and apply Lemma~\ref{lem:fibers} for $p = 5$. None
+of the five fibers $S_0, \dots, S_4$ can be empty: if $\alpha_0 = 0$,
+minimality would force a single fiber to equal $T$, whence $5 \mid f'(r)$ for
+all $r$, contradicting normalization. Since $\sum_{c = 0}^{4} |S_c| = 6$ with
+each $|S_c| \ge 1$, there is a unique index $c_0 \in \{0, \dots, 4\}$ with
+$|S_{c_0}| = 2$, say $S_{c_0} = \{q_1, q_2\}$, while the remaining four fibers
+$S_{(c_0 + k) \bmod 5}$ ($k = 1, 2, 3, 4$) are singletons $\{r_k\}$. Embed each
+$\zeta_N^{b(r)}$ as a power $\zeta_6^{g(r)}$ (valid for every $N \mid 6$). From
+$\alpha_c = \alpha_{c_0}$ we obtain
+\[
+  \zeta_6^{g(r_k)} = \zeta_6^{g(q_1)} + \zeta_6^{g(q_2)}
+  \qquad (k = 1, 2, 3, 4).
+\]
+Set $g_0 = g(r_1) \bmod 6$ and $a_m = (g(q_m) + 6 - g_0) \bmod 6$ for
+$m \in \{1, 2\}$. Then $\zeta_6^{a_1} + \zeta_6^{a_2} = 1$, and all four values
+$\zeta_6^{g(r_k)}$ coincide with $\zeta_6^{g_0}$. Since
+$\zeta_6 = 1/2 + (\sqrt{3}/2)\ii$ and the six powers of $\zeta_6$ have real
+parts $(1, 1/2, -1/2, -1, -1/2, 1/2)$ and imaginary parts
+$(0, \sqrt{3}/2, \sqrt{3}/2, 0, -\sqrt{3}/2, -\sqrt{3}/2)$, the unique
+unordered solution to $\zeta_6^{a_1} + \zeta_6^{a_2} = 1$ is
+$\{a_1, a_2\} = \{1, 5\}$, reflecting $\zeta_6 + \zeta_6^5 = 1$. Setting
+$\beta = \alpha\, \zeta_5^{c_0} \zeta_6^{g_0}$ (so $|\beta| = 1$) gives
+\[
+  \zeta_M^{f(r_k)} = \beta\, \zeta_5^k \quad (k = 1, 2, 3, 4),
+  \qquad
+  \bigl\{\zeta_M^{f(q_1)}, \zeta_M^{f(q_2)}\bigr\}
+    = \bigl\{\beta \zeta_6,\, \beta \zeta_6^5\bigr\},
+\]
+establishing alternative~(3) (conversely,
+$\zeta_5 + \zeta_5^2 + \zeta_5^3 + \zeta_5^4 + \zeta_6 + \zeta_6^5 = -1 + 1 = 0$).
+\end{proof}
+
+\subsection{Complete classification of three-term rational sine sums}\label{subsec:sine3}
+
+\begin{theorem}[Rational three-sine vanishing classification;
+\leandecl{sin\lu three\lu eq\lu zero\lu classify},
+\leandecl{sin\lu sum\lu eq\lu zero\lu of\lu class}]\label{thm:sine3}
+Let $n \ge 1$ and $q_0, q_1, q_2 \in \{0, \dots, n - 1\}$. Then
+\begin{equation}\label{eq:sine3}
+  \sin\!\left(\frac{2\pi q_0}{n}\right)
+    + \sin\!\left(\frac{2\pi q_1}{n}\right)
+    + \sin\!\left(\frac{2\pi q_2}{n}\right) = 0
+\end{equation}
+if and only if at least one of the following five conditions holds:
+\begin{enumerate}
+\item \emph{(Type $2 + 2 + 2$)} For some permutation $(a, b, c)$ of
+  $(0, 1, 2)$, one has $2 q_a \equiv 0 \pmod{n}$ and either
+  $q_b + q_c \equiv 0 \pmod{n}$ or $2((q_b + n - q_c) \bmod n) = n$.
+\item \emph{(Type $3 + 3\mathrm{a}$, balanced triple)} One has $3 \mid n$ and
+  $\{q_1, q_2\} = \{(q_0 + n/3) \bmod n,\, (q_0 + 2n/3) \bmod n\}$.
+\item \emph{(Type $3 + 3\mathrm{b}$, mixed triple)} One has $6 \mid n$ and for
+  some permutation $(a, b, c)$ of $(0, 1, 2)$ and $\varepsilon \in \{1, 2\}$,
+  one has $q_b = (q_a + \varepsilon n/3) \bmod n$ and
+  $q_c = (n/2 + n - q_a + \varepsilon n/3) \bmod n$.
+\item \emph{(Type $3 + 3\mathrm{c}$, rigid $12$-divisible triple)} One has
+  $12 \mid n$ and, writing $s = n/12$, for some permutation $(a, b, c)$ of
+  $(0, 1, 2)$ either $q_b = 9 s$ and $q_a, q_c \in \{s, 5 s\}$, or $q_b = 3 s$
+  and $q_a, q_c \in \{7 s, 11 s\}$.
+\item \emph{(Type $5 : 3$, sporadic pentagon-triangle triple)} One has
+  $60 \mid n$ and, writing $s = n/60$, for some permutation $(a, b, c)$ of
+  $(0, 1, 2)$ either
+  \[
+    (q_a, q_b, q_c) \in \{3 s, 27 s\} \times \{39 s, 51 s\} \times \{5 s, 25 s\}
+  \]
+  or
+  \[
+    (q_a, q_b, q_c) \in \{33 s, 57 s\} \times \{9 s, 21 s\} \times \{35 s, 55 s\}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $M = 2 n$ and define six exponents $f(2k) = 2 q_k$ and
+$f(2k + 1) = 3 n - 2 q_k$ for $k \in \{0, 1, 2\}$, so that $\zeta_M^n = -1$ and
+\[
+  \zeta_M^{f(2k)} + \zeta_M^{f(2k + 1)}
+    = \ee^{2\pi \ii q_k / n} - \ee^{-2\pi \ii q_k / n}
+    = 2 \ii\, \sin\!\left(\frac{2\pi q_k}{n}\right).
+\]
+Hence~\eqref{eq:sine3} holds if and only if
+$\sum_{r = 0}^{5} x_r = 0$, where $x_r = \zeta_M^{f(r)}$ satisfies
+$x_{2k + 1} = -\overline{x_{2k}}$. Apply Theorem~\ref{thm:mann6} to obtain three
+cases.
+
+\emph{Case~1: $x_i + x_j = 0$ for some $i \ne j$.} If
+$\{i, j\} = \{2a, 2a + 1\}$, then $\sin(2\pi q_a/n) = 0$, giving
+$2 q_a \equiv 0 \pmod{n}$, and the remaining two sines satisfy
+$\sin(2\pi q_b/n) + \sin(2\pi q_c/n) = 0$, giving either
+$q_b + q_c \equiv 0 \pmod{n}$ or $2((q_b + n - q_c) \bmod n) = n$, which is
+condition~(1). If $i \in \{2a, 2a + 1\}$ and $j \in \{2b, 2b + 1\}$ with
+$a \ne b$, applying $z \mapsto -\overline{z}$ shows that the complementary
+elements of the two pairs also cancel, so
+$\sin(2\pi q_a/n) + \sin(2\pi q_b/n) = 0$; then $\sin(2\pi q_c/n) = 0$ and
+condition~(1) holds with $c$ in the role of $a$.
+
+\emph{Case~2: $\{0, \dots, 5\} = T_1 \sqcup T_2$ with each $T_m$ an equilateral
+triangle $\alpha_m \{1, \zeta_3, \zeta_3^2\}$.} Within each $T_m$, differences
+of $f$-values modulo $2n$ are $2n/3$ and $4n/3$, forcing $3 \mid n$. Assume
+Case~1 does not occur. If some index $a$ has both $2a, 2a + 1 \in T_1$, then
+the third element of $T_1$ lies in $\{2b, 2b + 1\}$ for some $b \ne a$, and the
+remaining pair $2c, 2c + 1$ lies in $T_2$. Then
+$3n - 2 q_a \equiv 2 q_a \pm 2n/3 \pmod{2n}$, which forces $12 \mid n$ and
+(writing $s = n/12$) either $q_a \in \{s, 5 s\}$ (so
+$\{f(2a), f(2a + 1)\} \bmod 24 s = \{2 s, 10 s\}$, the third vertex is $18 s$,
+hence $q_b = 9 s$ with both $f(2b)$ and $f(2b + 1)$ congruent to $18 s$, so
+$T_2$ also has residues $\{2 s, 10 s, 18 s\}$ and $q_c \in \{s, 5 s\}$) or
+$q_a \in \{7 s, 11 s\}$ (symmetrically giving residues $\{6 s, 14 s, 22 s\}$,
+$q_b = 3 s$, and $q_c \in \{7 s, 11 s\}$); this is condition~(4). Otherwise
+$T_1$ selects one element from each pair $\{2k, 2k + 1\}$. If all three
+selected indices are even (or all three are odd, so all three in $T_2$ are
+even), then $\{2 q_0, 2 q_1, 2 q_2\}$ is a $\zeta_3$-orbit modulo $2n$, giving
+condition~(2). If two selected indices have one parity and the third has the
+other, then passing to $T_1$ or $T_2$ yields $2a, 2b, 2c + 1$ in the same
+triangle, so $2 q_b \equiv 2 q_a + 2 \varepsilon(n/3) \pmod{2n}$ and
+$3n - 2 q_c \equiv 2 q_a + 2(3 - \varepsilon)(n/3) \pmod{2n}$ for some
+$\varepsilon \in \{1, 2\}$; parity of the second congruence forces $2 \mid n$
+(hence $6 \mid n$) and $q_c = (n/2 + n - q_a + \varepsilon n/3) \bmod n$,
+which is condition~(3).
+
+\emph{Case~3: $(x_{\sigma(0)}, \dots, x_{\sigma(5)}) = \beta w$ with
+$|\beta| = 1$ and
+$w = (\zeta_5, \zeta_5^2, \zeta_5^3, \zeta_5^4, \zeta_6, \zeta_6^5)$.} Using
+$1 + \zeta_5 + \zeta_5^2 + \zeta_5^3 + \zeta_5^4 = 0$ together with
+$\zeta_6^2 = \zeta_6 - 1$ and $\zeta_6^3 = -1$, the second and third power sums
+of $w$ are
+\begin{align*}
+  \sum_{r = 0}^{5} w_r^2
+    &= (\zeta_5^2 + \zeta_5^4 + \zeta_5 + \zeta_5^3) + (\zeta_6^2 - \zeta_6)
+     = -1 + (-1) = -2, \\
+  \sum_{r = 0}^{5} w_r^3
+    &= (\zeta_5^3 + \zeta_5 + \zeta_5^4 + \zeta_5^2) + (-1 - 1)
+     = -1 + (-2) = -3.
+\end{align*}
+On the other hand, since $x_{2k} = \ee^{2\pi \ii q_k/n}$ and
+$x_{2k + 1} = -\ee^{-2\pi \ii q_k/n}$, we have
+$x_{2k}^2 + x_{2k + 1}^2 = 2 \cos(4\pi q_k/n) \in \R$ and
+$x_{2k}^3 + x_{2k + 1}^3 = 2 \ii \sin(6\pi q_k/n) \in \ii\,\R$, so
+\[
+  \sum_{r = 0}^{5} x_r^2 = -2 \beta^2 \in \R,
+  \qquad
+  \sum_{r = 0}^{5} x_r^3 = -3 \beta^3 \in \ii\,\R.
+\]
+From $\beta^2 \in \R$ and $|\beta| = 1$ we get $\beta^2 \in \{1, -1\}$; if
+$\beta^2 = 1$, then $\beta = \pm 1$ and $-3 \beta^3 = \mp 3 \notin \ii\,\R$, so
+$\beta^2 = -1$ and $\beta \in \{\ii, -\ii\}$. Since
+$\pm \ii = \zeta_{60}^{\pm 15}$, $\zeta_5 = \zeta_{60}^{12}$, and
+$\zeta_6 = \zeta_{60}^{10}$, all six values $x_r$ are $60$-th roots of unity:
+\begin{itemize}
+\item for $\beta = \ii$, the six values are $\zeta_{60}^m$ with
+  $m \in \{27, 39, 51, 3, 25, 5\}$, forming the three $\{z, -\overline{z}\}$
+  pairs $\{\zeta_{60}^3, \zeta_{60}^{27}\}$ (sine $(\sqrt{5} - 1)/4$),
+  $\{\zeta_{60}^{39}, \zeta_{60}^{51}\}$ (sine $-(\sqrt{5} + 1)/4$), and
+  $\{\zeta_{60}^5, \zeta_{60}^{25}\}$ (sine $1/2$);
+\item for $\beta = -\ii$, shifting every exponent by $30 \bmod 60$ gives the
+  three pairs $\{\zeta_{60}^{33}, \zeta_{60}^{57}\}$,
+  $\{\zeta_{60}^9, \zeta_{60}^{21}\}$, and
+  $\{\zeta_{60}^{35}, \zeta_{60}^{55}\}$.
+\end{itemize}
+In particular $q_a / n = m / 60$ with $m \in \{3, 27, 33, 57\}$ (giving
+$20 \mid n$) and $q_c / n = m' / 60$ with $m' \in \{5, 25, 35, 55\}$ (giving
+$12 \mid n$), so $60 = \lcmop(20, 12) \mid n$ and condition~(5) holds with
+$s = n/60$.
+
+Conversely, sufficiency of (1)--(4) follows directly from
+$\sin(\theta + 2\pi/3) + \sin(\theta + 4\pi/3) = -\sin\theta$ and
+$\sin(\pi/6) = 1/2$. For~(5), the number $c_5 = \cos(\pi/5) > 0$ satisfies
+$\cos(3\pi/5) = -\cos(2\pi/5)$, that is,
+$(c_5 + 1)(4 c_5^2 - 2 c_5 - 1) = 0$, hence $4 c_5^2 - 2 c_5 - 1 = 0$, and
+\[
+  \sin\!\left(\frac{\pi}{10}\right)
+    + \sin\!\left(\frac{13\pi}{10}\right)
+    + \sin\!\left(\frac{\pi}{6}\right)
+    = (2 c_5^2 - 1) - c_5 + \frac{1}{2}
+    = \frac{4 c_5^2 - 2 c_5 - 1}{2} = 0,
+\]
+with the remaining choices in~(5) following via $\sin(\pi - \theta) = \sin\theta$
+and $\sin(\theta + \pi) = -\sin\theta$.
+\end{proof}
+
+\section{Vertical sweep-line formula for planar ray arrangements}\label{sec:sweep}
+
+Rather than invoking an external Jordan curve theorem or compactified spherical
+Euler formula, we compute $|\pi_0(\C \setminus \carr(G))|$ directly by a
+self-contained vertical sweep-line induction across the finite vertices of a
+general-position arrangement.
+
+\begin{definition}[General-position sweep arrangement;
+\leandecl{SweepGraph}]\label{def:sweep}
+A \emph{sweep graph} $G$ consists of integers $K \ge 1$ and $F \ge 0$, vertices
+$v_0, \dots, v_{K - 1} \in \C$ ordered with strictly increasing real parts
+$\RePt(v_0) < \RePt(v_1) < \dots < \RePt(v_{K - 1})$, and $F$ open linear
+features $e \in \{0, \dots, F - 1\}$, each specified by a slope $m_e \in \R$,
+an intercept $b_e \in \R$, and optional left and right endpoint indices
+$\ell_e, r_e \in \{\noneTag\} \cup \{0, \dots, K - 1\}$, satisfying:
+\begin{enumerate}
+\item if $\ell_e = u$ and $r_e = w$, then $u < w$;
+\item if $\ell_e = u$, then $m_e\,\RePt(v_u) + b_e = \ImPt(v_u)$, and if
+  $r_e = w$, then $m_e\,\RePt(v_w) + b_e = \ImPt(v_w)$;
+\item \emph{(pairwise disjointness)} for any $e_1 \ne e_2$ and any $x \in \R$
+  at which both $e_1$ and $e_2$ are active (meaning $\RePt(v_u) < x$ if
+  $\ell_e = u$, and $x < \RePt(v_w)$ if $r_e = w$),
+  $m_{e_1} x + b_{e_1} \ne m_{e_2} x + b_{e_2}$;
+\item \emph{(vertex avoidance)} if $e$ is active at $x = \RePt(v_k)$, then
+  $m_e\,\RePt(v_k) + b_e \ne \ImPt(v_k)$;
+\item \emph{(positive rightward out-degree)} for every $0 \le k < K$, the set
+  $\OutSet(k) = \{e : \ell_e = k\}$ is nonempty.
+\end{enumerate}
+The \emph{carrier} of $G$ is the planar subset
+\[
+  \carr(G) = \{v_0, \dots, v_{K - 1}\} \cup
+    \bigl\{\, z \in \C : \exists e,\ e \text{ is active at } \RePt(z)
+      \text{ and } \ImPt(z) = m_e\,\RePt(z) + b_e \,\bigr\},
+\]
+which is closed in $\C$ as a finite union of singletons and closed segments,
+rays, or lines whose finite endpoints lie in $\{v_0, \dots, v_{K - 1}\}$ by
+property~(2).
+\end{definition}
+
+\begin{theorem}[Vertical sweep-line Euler formula;
+\leandecl{SweepGraph.natCard\lu components}]\label{thm:sweep}
+For every sweep graph $G$, the complement $\C \setminus \carr(G)$ admits a
+finite partition into $1 + F - K$ nonempty, pairwise disjoint, open, connected
+subsets of $\C$, and therefore
+\begin{equation}\label{eq:sweep}
+  \bigl|\pi_0(\C \setminus \carr(G))\bigr| = 1 + F - K.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Call an open set $U \subseteq \C$ \emph{$c$-partitioned} if
+$U = \bigsqcup_{i = 0}^{c - 1} C_i$ with each $C_i$ open and connected (hence
+nonempty). Each $C_i$ is then clopen and connected in $U$, so selecting
+$p_i \in C_i$ yields a bijection $i \mapsto [p_i] \in \pi_0(U)$ and
+$|\pi_0(U)| = c$. On any nonempty open interval $I \subseteq \R$ containing no
+vertex abscissa $x_k = \RePt(v_k)$, the active feature set $A_I$ does not
+depend on $x \in I$, and by property~(3) together with the intermediate value
+theorem on $I$, the strict vertical ordering
+$m_{e_0} x + b_{e_0} < \dots < m_{e_{M - 1}} x + b_{e_{M - 1}}$ ($M = |A_I|$)
+is constant on $I$. The $M + 1$ open slab strips
+\[
+  S_s(I) = \bigl\{\, z \in \C : \RePt(z) \in I,\
+    m_{e_{s - 1}} \RePt(z) + b_{e_{s - 1}} < \ImPt(z)
+      < m_{e_s} \RePt(z) + b_{e_s} \,\bigr\}
+  \qquad (0 \le s \le M)
+\]
+(omitting the lower bound for $s = 0$ and the upper bound for $s = M$) are
+open, convex (hence connected), nonempty, and pairwise disjoint, and partition
+$\{z \in \C \setminus \carr(G) : \RePt(z) \in I\}$.
+
+Write $d^+(k) = |\OutSet(k)| \ge 1$ (by property~(5)) and
+$n_L = |\{e : \ell_e = \noneTag\}|$. Put $x_k = \RePt(v_k)$ for $0 \le k < K$
+and $x_K = +\infty$, and set
+$U_m = \{z \in \C \setminus \carr(G) : \RePt(z) < x_m\}$ for $0 \le m \le K$.
+We show by induction on $m$ that $U_m$ is $c_m$-partitioned with
+\[
+  c_m = (n_L + 1) + \sum_{k = 0}^{m - 1} \bigl(d^+(k) - 1\bigr).
+\]
+For $m = 0$, the active features on $I_0 = (-\infty, x_0)$ are precisely those
+with $\ell_e = \noneTag$, so the $n_L + 1$ open strips $S_s(I_0)$ partition
+$U_0$.
+
+For the inductive step from $k$ to $k + 1$ ($0 \le k < K$), let
+$U_k = \bigsqcup_{i = 0}^{c_k - 1} C_i$ be an open connected partition, let
+$I_R = (x_k, x_{k + 1})$, and let $e_0, \dots, e_{M - 1}$ be the active
+features on $I_R$ in strict vertical order, producing open strips
+$S_0(I_R), \dots, S_M(I_R)$. Write $P(q)$ for the condition $\ell_{e_q} = k$,
+which by properties~(2) and~(4) is equivalent to
+$m_{e_q} x_k + b_{e_q} = y_k := \ImPt(v_k)$. Letting $x \downarrow x_k$ yields
+$m_{e_{q_1}} x_k + b_{e_{q_1}} \le m_{e_{q_2}} x_k + b_{e_{q_2}}$ for
+$q_1 < q_2$, with equality if and only if $P(q_1)$ and $P(q_2)$ both hold.
+Hence $\{q : P(q)\}$ is a nonempty discrete interval
+$\{q_{\min}, q_{\min} + 1, \dots, q_{\max}\}$ of size $d^+(k) \ge 1$.
+
+Call $s \in \{0, \dots, M\}$ \emph{born at $v_k$} if $0 < s < M$ and both
+$P(s - 1)$ and $P(s)$ hold, that is, $q_{\min} < s \le q_{\max}$; there are
+precisely $d^+(k) - 1$ born indices, corresponding to the open wedges between
+consecutive features of $\OutSet(k)$. For each $0 \le s \le M$, define the
+vertical transition slice
+\[
+  V_s = \bigl\{\, z \in \C : \RePt(z) = x_k,\
+    m_{e_{s - 1}} x_k + b_{e_{s - 1}} < \ImPt(z)
+      < m_{e_s} x_k + b_{e_s} \,\bigr\}
+\]
+(again omitting the lower bound at $s = 0$ and the upper bound at $s = M$). If
+$s$ is born, both bounds equal $y_k$, so $V_s = \emptyset$ and $S_s(I_R)$ is
+disjoint from the closure of $U_k$. If $s$ is not born, then $V_s$ is a
+nonempty open vertical segment or ray on $\RePt(z) = x_k$ avoiding $v_k$ and
+all features active at $x_k$, so $V_s \subseteq \C \setminus \carr(G)$ is
+connected. Because $\carr(G)$ is closed, each $z \in V_s$ admits an open disk
+$B(z, \delta) \subseteq \C \setminus \carr(G)$ with $\delta < x_{k + 1} - x_k$
+whose right half lies in $S_s(I_R)$, whose vertical diameter lies in $V_s$, and
+whose left half $\{w \in B(z, \delta) : \RePt(w) < x_k\}$ is open, convex
+(hence connected), and contained in $U_k$, therefore contained in a unique
+piece $C_{i(z)}$. Connectedness of $V_s$ implies that $i(z) = \parMap(s)$ is
+constant on $V_s$ (two distinct non-born strips, such as $s = q_{\min}$ and
+$s = q_{\max} + 1$ when no feature terminates at $v_k$, may share the same
+parent $\parMap(s)$).
+
+Define $c_k + (d^+(k) - 1)$ subsets of $U_{k + 1}$: for each $0 \le i < c_k$,
+the extended piece $C'_i = C_i \cup \bigcup_{\parMap(s) = i} (V_s \cup S_s(I_R))$,
+and for each of the $d^+(k) - 1$ born indices $s$, the newborn strip
+$S_s(I_R)$. Each newborn $S_s(I_R)$ is open and connected; each $C'_i$ is open
+(via the disks $B(z, \delta)$ along each $V_s$) and connected (for every $s$
+with $\parMap(s) = i$, a disk $B(z_0, \delta)$ centered on $V_s$ meets both
+$C_i$ and $S_s(I_R)$, making $C_i \cup B(z_0, \delta) \cup V_s \cup S_s(I_R) =
+C_i \cup V_s \cup S_s(I_R)$ connected, and all such unions share the nonempty
+set $C_i$). These sets are pairwise disjoint on each of $\RePt(z) < x_k$,
+$\RePt(z) = x_k$, and $\RePt(z) \in I_R$, and cover $U_{k + 1}$ because every
+$z \in \C \setminus \carr(G)$ with $\RePt(z) = x_k$ avoids $y_k$ and all
+$m_{e_q} x_k + b_{e_q}$, hence belongs to a unique non-born $V_s$.
+
+At $m = K$ we have $U_K = \C \setminus \carr(G)$ and
+$n_L + \sum_{k = 0}^{K - 1} d^+(k) = F$, giving
+$c_K = n_L + 1 + \sum_{k = 0}^{K - 1} (d^+(k) - 1) = 1 + F - K$.
+\end{proof}
+
+\section{Arrangement geometry and reduction to \texorpdfstring{$P(n)$ and $T(n)$}{P(n) and T(n)}}\label{sec:geom}
+
+\subsection{Ray truncation, deduplication, and the base case \texorpdfstring{$n = 1$}{n = 1}}\label{subsec:trunc}
+
+\begin{lemma}[Vertex hits and deduplication; \leandecl{vtx\lu hit\lu iff},
+\leandecl{trace\lu eq\lu vtx\lu union\lu openRay}]\label{lem:trunc}
+Let $n \ge 1$, let $i, k \in \Z/3\Z$ with $k \ne i$, let $0 \le j < n$, and let
+$u \ge 0$. Then $V_k = V_i + u\, u_{i, j}$ if and only if either
+$(k = i + 1,\ 12 j = 5 n,\ u = \sqrt{3})$ or
+$(k = i + 2,\ 12 j = 7 n,\ u = \sqrt{3})$. Consequently, defining the kept open
+rays
+\[
+  R^\circ_{i, j} = \begin{cases}
+    \{\, V_i + t\, u_{i, j} : 0 < t < \sqrt{3} \,\} & \text{if } 12 j = 5 n, \\
+    \{\, V_i + t\, u_{i, j} : t > 0 \,\} & \text{if } 12 j \ne 5 n,
+  \end{cases}
+\]
+for all $i \in \Z/3\Z$ and $0 \le j < n$ with $12 j \ne 7 n$, one has
+\[
+  \mathcal{T}_n = \{V_0, V_1, V_2\} \cup
+    \bigcup_{i \in \Z/3\Z} \bigcup_{\substack{0 \le j < n \\ 12 j \ne 7 n}}
+      R^\circ_{i, j}.
+\]
+No vertex $V_k$ lies in any kept $R^\circ_{i, j}$, and
+$R^\circ_{i, j_1} \cap R^\circ_{i, j_2} = \emptyset$ whenever $j_1 \ne j_2$.
+\end{lemma}
+
+\begin{proof}
+Dividing $V_k = V_i + u\, V_i \omega(n, j)$ by $V_i$ yields
+$u\, \omega(n, j) = V_k/V_i - 1$. For $k = i + 1$ we have
+$V_{i + 1}/V_i - 1 = \ee^{2\pi \ii/3} - 1 = -3/2 + (\sqrt{3}/2)\ii =
+\sqrt{3}\,\ee^{5\pi \ii/6}$, and for $k = i + 2$ we have
+$V_{i + 2}/V_i - 1 = \ee^{4\pi \ii/3} - 1 = -3/2 - (\sqrt{3}/2)\ii =
+\sqrt{3}\,\ee^{7\pi \ii/6}$. Taking moduli gives $u = \sqrt{3}$, and comparing
+arguments in $[0, 2\pi)$ yields $12 j = 5 n$ or $12 j = 7 n$. When $12 \mid n$
+and $j = 7n/12$, the truncated segment
+$\{V_i + t\, u_{i, 7n/12} : 0 \le t \le \sqrt{3}\}$ satisfies
+$u_{i, 7n/12} = -u_{i + 2, 5n/12}$ and
+$V_i = V_{i + 2} + \sqrt{3}\, u_{i + 2, 5n/12}$, so $t \mapsto \sqrt{3} - t$
+identifies its open interior with $R^\circ_{i + 2, 5n/12}$ and its endpoints
+with $V_i$ and $V_{i + 2}$. Omitting the three duplicate indices $j = 7n/12$
+thus leaves $\mathcal{T}_n$ unchanged, retaining $3 n - 3$ kept open rays when
+$12 \mid n$ and $3 n$ when $12 \nmid n$. Disjointness for $j_1 \ne j_2$ at the
+same vertex $V_i$ follows by taking moduli in $t_1 u_{i, j_1} = t_2 u_{i, j_2}$.
+\end{proof}
+
+\begin{proposition}[Base case; \leandecl{regionCount\lu one}]\label{prop:one}
+One has $a(1) = 1$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:trunc},
+$\mathcal{T}_1 = \{t\, V_i : i \in \Z/3\Z,\ t \ge 1\}$. Thus
+$0 \in \C \setminus \mathcal{T}_1$, and for every
+$z \in \C \setminus \mathcal{T}_1$ the closed radial segment
+$\{s z : 0 \le s \le 1\}$ lies in $\C \setminus \mathcal{T}_1$: if
+$s z = t V_i$ with $0 \le s \le 1$ and $t \ge 1$, then $s > 0$ and
+$z = (t/s) V_i$ with $t/s \ge 1$, contradicting $z \notin \mathcal{T}_1$. Hence
+$\C \setminus \mathcal{T}_1$ is star-shaped about $0$, therefore connected and
+nonempty, giving $a(1) = 1$.
+\end{proof}
+
+\subsection{Exact pairwise crossing criterion}\label{subsec:pair}
+
+For $u, v \in \C$, write
+$\crs(u, v) = \RePt(u)\ImPt(v) - \ImPt(u)\RePt(v) = \ImPt(\overline{u} v)$, so
+that $\crs(\ee^{\ii \alpha}, \ee^{\ii \beta}) = \sin(\beta - \alpha)$.
+
+\begin{lemma}[Pairwise crossing criterion;
+\leandecl{openRay\lu inter\lu iff\lu pairOk}]\label{lem:pair}
+Let $n \ge 1$, $i \in \Z/3\Z$, and $0 \le j_0, j_1 < n$ with $12 j_0 \ne 7 n$
+and $12 j_1 \ne 7 n$. Then $|R^\circ_{i, j_0} \cap R^\circ_{i + 1, j_1}| \le 1$,
+and $R^\circ_{i, j_0} \cap R^\circ_{i + 1, j_1}$ is nonempty if and only if the
+predicate $\pairOk(n, j_0, j_1)$ holds, meaning $12 j_0 \notin \{5 n, 7 n\}$,
+$12 j_1 \ne 7 n$, and:
+\begin{itemize}
+\item if $12 j_1 = 5 n$, then $5 n < 12 j_0 < 7 n$;
+\item if $12 j_1 \ne 5 n$, then setting
+  \[
+    a = \begin{cases}
+      12 j_0 + 7 n & \text{if } 12 j_0 < 5 n, \\
+      12 j_0 - 5 n & \text{if } 12 j_0 \ge 5 n,
+    \end{cases}
+    \qquad
+    b = \begin{cases}
+      7 n - 12 j_1 & \text{if } 12 j_1 < 7 n, \\
+      19 n - 12 j_1 & \text{if } 12 j_1 \ge 7 n,
+    \end{cases}
+  \]
+  either $a + b < 6 n$ or $a + b > 18 n$.
+\end{itemize}
+\end{lemma}
+
+\begin{proof}
+Dividing $V_i + t_0 u_{i, j_0} = V_{i + 1} + t_1 u_{i + 1, j_1}$ by $V_i$ gives
+\[
+  t_0\, \ee^{\ii \varphi_0} - t_1\, \ee^{\ii(2\pi/3 + \varphi_1)}
+    = \sqrt{3}\, \ee^{5\pi \ii/6},
+  \qquad \varphi_r = \frac{2\pi j_r}{n}.
+\]
+Set $\alpha = a \pi / (6 n) \in [0, 2\pi)$ and
+$\beta = b \pi / (6 n) \in (0, 2\pi)$ (since $12 j_1 \ne 7 n$ ensures $b > 0$).
+Then $\alpha \equiv \varphi_0 - 5\pi/6$, $\beta \equiv 7\pi/6 - \varphi_1$, and
+$\alpha + \beta \equiv \pi - (2\pi/3 + \varphi_1 - \varphi_0) \pmod{2\pi}$.
+Applying $\crs$ against $\ee^{\ii(2\pi/3 + \varphi_1)}$ and $\ee^{\ii \varphi_0}$
+yields
+\[
+  t_0 \sin(\alpha + \beta) = \sqrt{3} \sin\beta,
+  \qquad
+  t_1 \sin(\alpha + \beta) = \sqrt{3} \sin\alpha.
+\]
+If $\sin(\alpha + \beta) = 0$ on an intersection with $t_0, t_1 > 0$, then
+$\sin\beta = \sin\alpha = 0$, forcing $\beta = \pi$ ($12 j_1 = n$, so
+$\ee^{\ii(2\pi/3 + \varphi_1)} = \ee^{5\pi \ii/6}$) and
+$\alpha \in \{0, \pi\}$; for $\alpha = 0$ ($12 j_0 = 5 n$) we get
+$t_0 - t_1 = \sqrt{3}$, violating $t_0 < \sqrt{3}$, and for $\alpha = \pi$
+($12 j_0 = 11 n$) we get $-(t_0 + t_1) = \sqrt{3}$, violating $t_0, t_1 > 0$.
+Thus $\sin(\alpha + \beta) \ne 0$, proving uniqueness of $(t_0, t_1)$ and
+ruling out $\alpha = 0$ ($12 j_0 = 5 n$) since $t_1 > 0$.
+
+For $\alpha, \beta \in (0, 2\pi)$ with $\sin(\alpha + \beta) \ne 0$, one has
+$t_0 > 0$ and $t_1 > 0$ if and only if $\sin\alpha$, $\sin\beta$, and
+$\sin(\alpha + \beta)$ share the same strict sign: either all three are
+positive, meaning $\alpha, \beta \in (0, \pi)$ and $\alpha + \beta < \pi$, that
+is, $a + b < 6 n$; or all three are negative, meaning
+$\alpha, \beta \in (\pi, 2\pi)$ and $\alpha + \beta > 3\pi$, that is,
+$a + b > 18 n$ (which already implies $a, b > 6 n$ since $a, b < 12 n$). When
+$12 j_1 \ne 5 n$, neither parameter is bounded above, giving the second clause.
+When $12 j_1 = 5 n$, we have $b = 2 n$ ($\beta = \pi/3$), placing us in the
+positive branch $0 < a < 4 n$ ($0 < \alpha < 2\pi/3$) with the single extra
+requirement $t_1 < \sqrt{3}$, namely
+\[
+  0 < \sin(\alpha + \pi/3) - \sin\alpha
+    = 2 \sin(\pi/6) \cos(\alpha + \pi/6) = \cos(\alpha + \pi/6).
+\]
+Since $\alpha + \pi/6 \in (\pi/6, 5\pi/6)$, this holds if and only if
+$\alpha < \pi/3$, that is, $0 < a < 2 n$, or $5 n < 12 j_0 < 7 n$.
+\end{proof}
+
+By rotational symmetry, $\pairOk(n, j_0, j_1)$ is independent of $i \in \Z/3\Z$.
+Set
+\[
+  P(n) = \bigl|\bigl\{\, (j_0, j_1) \in \{0, \dots, n - 1\}^2 :
+    \pairOk(n, j_0, j_1) \,\bigr\}\bigr|.
+\]
+
+\subsection{The three-sine concurrency equivalence and Euler reduction}\label{subsec:euler}
+
+Call a triple $j = (j_0, j_1, j_2) \in \{0, \dots, n - 1\}^3$ \emph{pairwise
+crossing}, written $\tripleOk(n, j)$, if $\pairOk(n, j_0, j_1)$,
+$\pairOk(n, j_1, j_2)$, and $\pairOk(n, j_2, j_0)$ all hold (in particular
+$12 j_k \notin \{5 n, 7 n\}$ for all $k$, so all three rays are unbounded).
+Define its alternating angle residues
+\[
+  q_k(j) = (j_{k + 1} + j_{k + 2} + n - j_k) \bmod n \in \{0, \dots, n - 1\}
+  \qquad (k \in \Z/3\Z).
+\]
+
+\begin{proposition}[Three-sine concurrency criterion;
+\leandecl{three\lu sine\lu det\lu identity},
+\leandecl{openRay\lu triple\lu iff}]\label{prop:tripleiff}
+Let $n \ge 1$ and $j = (j_0, j_1, j_2) \in \{0, \dots, n - 1\}^3$ with
+$12 j_k \ne 7 n$ for all $k$. Then
+$R^\circ_{0, j_0} \cap R^\circ_{1, j_1} \cap R^\circ_{2, j_2} \ne \emptyset$ if
+and only if $\tripleOk(n, j)$ holds and $(q_0(j), q_1(j), q_2(j))$ satisfies
+one of conditions~(1)--(5) of Theorem~\ref{thm:sine3}.
+\end{proposition}
+
+\begin{proof}
+Set $u_k = u_{k, j_k}$ and $\varphi_k = 2\pi j_k / n$. Every point
+$z = V_k + t_k u_k$ on the $k$-th line satisfies
+$\crs(u_k, z) = \crs(u_k, V_k) = -\sin\varphi_k$, while
+$\crs(u_{k + 1}, u_{k + 2}) = \sin(2\pi/3 + \varphi_{k + 2} - \varphi_{k + 1})$.
+For every $z \in \C$, the homogeneous algebraic identity
+\begin{equation}\label{eq:crsid}
+  \crs(u_0, z)\,\crs(u_1, u_2)
+    + \crs(u_1, z)\,\crs(u_2, u_0)
+    + \crs(u_2, z)\,\crs(u_0, u_1) = 0
+\end{equation}
+holds. Applying the product-to-sum identity
+$2 \sin\varphi_k \sin(2\pi/3 + \varphi_{k + 2} - \varphi_{k + 1}) =
+\cos(\psi_{k + 2} - 2\pi/3) - \cos(\psi_{k + 1} + 2\pi/3)$ with
+$\psi_k = \varphi_{k + 1} + \varphi_{k + 2} - \varphi_k \equiv 2\pi q_k(j)/n
+\pmod{2\pi}$ and re-indexing the cyclic sum gives
+\begin{equation}\label{eq:trid}
+  \sum_{k \in \Z/3\Z} \sin\varphi_k
+    \sin\!\left(\frac{2\pi}{3} + \varphi_{k + 2} - \varphi_{k + 1}\right)
+    = \frac{\sqrt{3}}{2} \sum_{k = 0}^{2}
+      \sin\!\left(\frac{2\pi q_k(j)}{n}\right),
+\end{equation}
+since $\cos(\psi - 2\pi/3) - \cos(\psi + 2\pi/3) =
+2 \sin\psi \sin(2\pi/3) = \sqrt{3} \sin\psi$.
+
+If $z \in R^\circ_{0, j_0} \cap R^\circ_{1, j_1} \cap R^\circ_{2, j_2}$, then
+Lemma~\ref{lem:pair} yields $\tripleOk(n, j)$, and substituting
+$\crs(u_k, z) = -\sin\varphi_k$ into~\eqref{eq:crsid} and~\eqref{eq:trid} gives
+$\sum_{k = 0}^{2} \sin(2\pi q_k(j)/n) = 0$, which Theorem~\ref{thm:sine3}
+classifies. Conversely, suppose $\tripleOk(n, j)$ holds and one of
+conditions~(1)--(5) of Theorem~\ref{thm:sine3} holds, so
+$\sum_{k = 0}^{2} \sin(2\pi q_k(j)/n) = 0$. By Lemma~\ref{lem:pair}, pick the
+unique points $z_{01} \in R^\circ_{0, j_0} \cap R^\circ_{1, j_1}$ and
+$z_{12} \in R^\circ_{1, j_1} \cap R^\circ_{2, j_2}$, and observe that
+$\crs(u_0, u_1) \ne 0$ and $\crs(u_1, u_2) \ne 0$ because two collinear
+unbounded open rays with nonempty intersection share an open half-ray,
+contradicting uniqueness. Since $\crs(u_0, z_{01}) = -\sin\varphi_0$,
+$\crs(u_1, z_{01}) = -\sin\varphi_1$, and $\crs(u_0, u_1) \ne 0$,
+identities~\eqref{eq:crsid} and~\eqref{eq:trid} force
+$\crs(u_2, z_{01}) = -\sin\varphi_2$. Hence both $z_{01}$ and $z_{12}$ satisfy
+the nonsingular linear system $\crs(u_1, z) = -\sin\varphi_1$,
+$\crs(u_2, z) = -\sin\varphi_2$, giving
+$z_{01} = z_{12} \in R^\circ_{0, j_0} \cap R^\circ_{1, j_1} \cap R^\circ_{2, j_2}$.
+\end{proof}
+
+Let $T(n)$ be the number of triples $j \in \{0, \dots, n - 1\}^3$ satisfying
+the equivalent conditions of Proposition~\ref{prop:tripleiff}.
+
+\begin{theorem}[Arrangement Euler reduction;
+\leandecl{regionCount\lu eq\lu euler}]\label{thm:euler}
+For every integer $n \ge 2$,
+\begin{equation}\label{eq:euler}
+  a(n) = \begin{cases}
+    3 n - 5 + 3 P(n) - T(n) & \text{if } 12 \mid n, \\
+    3 n - 2 + 3 P(n) - T(n) & \text{if } 12 \nmid n.
+  \end{cases}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Let $\mathcal{V}_{\mathrm{int}}$ be the finite set of all pairwise
+intersections $R^\circ_{i, j_0} \cap R^\circ_{i + 1, j_1}$ with $i \in \Z/3\Z$
+and $\pairOk(n, j_0, j_1)$, and set
+$\mathcal{V} = \{V_0, V_1, V_2\} \sqcup \mathcal{V}_{\mathrm{int}}$ (disjoint
+by Lemma~\ref{lem:trunc}). For each $z \in \mathcal{V}_{\mathrm{int}}$, the set
+$\incSet(z)$ of kept rays $r = (i, j)$ with $z \in R^\circ_{i, j}$ contains at
+most one ray per vertex $i \in \Z/3\Z$ by Lemma~\ref{lem:trunc}, so
+$|\incSet(z)| \in \{2, 3\}$, giving a partition
+$\mathcal{V}_{\mathrm{int}} = \mathcal{V}_2 \sqcup \mathcal{V}_3$ with
+$|\mathcal{V}_3| = T(n)$ by Proposition~\ref{prop:tripleiff} and
+Lemma~\ref{lem:pair}. Sending each triple $(i, j_0, j_1)$ with
+$\pairOk(n, j_0, j_1)$ to its intersection point has fiber size $1$ over
+$\mathcal{V}_2$ and fiber size $3$ over $\mathcal{V}_3$, and double-counting
+incidences $(r, z)$ yields
+\[
+  3 P(n) = |\mathcal{V}_2| + 3 |\mathcal{V}_3|,
+  \qquad
+  \sum_{r \in \mathcal{R}_{\mathrm{kept}}}
+    \bigl|\{z \in \mathcal{V}_{\mathrm{int}} : z \in R^\circ_r\}\bigr|
+    = 2 |\mathcal{V}_2| + 3 |\mathcal{V}_3|,
+\]
+where $|\mathcal{R}_{\mathrm{kept}}| = 3 n - 3\,\ind_{12 \mid n}$.
+
+Pick $s \in \R$ outside the finite set
+$\{\RePt(w)/\ImPt(w) : w \in \mathcal{W},\ \ImPt(w) \ne 0\}$, where
+$\mathcal{W}$ contains all kept ray directions $u_r$ and all nonzero
+differences $z_1 - z_2$ of distinct points in $\mathcal{V}$, and set
+$\rho = (1 + \ii s)/|1 + \ii s|$. Then $|\rho| = 1$, $\RePt(\rho u_r) \ne 0$
+for every $r \in \mathcal{R}_{\mathrm{kept}}$, and the
+$K = 3 + |\mathcal{V}_2| + |\mathcal{V}_3|$ rotated vertices $\rho \mathcal{V}$
+have pairwise distinct real parts. Order $\rho \mathcal{V}$ as
+$v_0, \dots, v_{K - 1}$ with $\RePt(v_0) < \dots < \RePt(v_{K - 1})$, and
+subdivide each rotated kept ray $\rho R^\circ_r$ at the
+$m_r = |\{z \in \mathcal{V}_{\mathrm{int}} : z \in R^\circ_r\}|$ rotated
+interior vertices on it into $m_r + 1$ open non-vertical features, producing
+\[
+  F = \sum_{r \in \mathcal{R}_{\mathrm{kept}}} (m_r + 1)
+    = |\mathcal{R}_{\mathrm{kept}}| + 2 |\mathcal{V}_2| + 3 |\mathcal{V}_3|
+\]
+features. Conditions~(1)--(4) of Definition~\ref{def:sweep} hold because every
+common point of two distinct kept open rays lies in
+$\mathcal{V}_{\mathrm{int}}$. For condition~(5), at any rotated interior vertex
+$v_k = \rho z$ ($z \in \mathcal{V}_{\mathrm{int}}$), choosing any incident kept
+ray $r \in \incSet(z)$ gives a sub-feature of $\rho R^\circ_r$ with
+$\ell_e = k$; at any rotated triangle vertex $v_k = \rho V_i$, because
+$n \ge 2$ there exists $0 \le j < n$ with $\RePt(\rho u_{i, j}) > 0$ (for
+$n = 2$, $u_{i, 1} = -u_{i, 0}$ and $\RePt(\rho u_{i, 0}) \ne 0$; for
+$n \ge 3$, $\sum_{j = 0}^{n - 1} \RePt(\rho u_{i, j}) = 0$ with
+$\RePt(\rho u_{i, 0}) \ne 0$). If $12 j \ne 7 n$, the initial sub-feature of
+kept ray $(i, j)$ has $\ell_e = k$; if $12 j = 7 n$, then $12 \mid n$ and the
+kept segment ray $(i + 2, 5n/12)$ has direction $-u_{i, j}$ of negative real
+part and left endpoint $\rho V_i = v_k$, so its leftmost sub-feature has
+$\ell_e = k$.
+
+Thus $G$ is a sweep graph with $\carr(G) = \rho \mathcal{T}_n$. Since
+multiplication by $\rho$ maps $\C \setminus \mathcal{T}_n$ homeomorphically
+onto $\C \setminus \carr(G)$, Theorem~\ref{thm:sweep} gives
+\[
+  a(n) = 1 + F - K
+    = 1 + |\mathcal{R}_{\mathrm{kept}}| + |\mathcal{V}_2|
+      + 2 |\mathcal{V}_3| - 3
+    = (|\mathcal{R}_{\mathrm{kept}}| - 2) + 3 P(n) - T(n),
+\]
+using $|\mathcal{V}_2| + 2 |\mathcal{V}_3| =
+(|\mathcal{V}_2| + 3 |\mathcal{V}_3|) - |\mathcal{V}_3| = 3 P(n) - T(n)$.
+\end{proof}
+
+\section{Evaluation of \texorpdfstring{$P(n)$ and $T(n)$}{P(n) and T(n)} and proofs of the main theorems}\label{sec:counts}
+
+\subsection{Pairwise crossing count}\label{subsec:paircount}
+
+\begin{proposition}[Pairwise crossings;
+\leandecl{four\lu mul\lu pairCount}]\label{prop:pair}
+For every integer $n \ge 2$,
+\[
+  4\, P(n) = \begin{cases}
+    (n - 4)^2 & \text{if } n \equiv 0 \pmod{12}, \\
+    n^2 - 2 n & \text{if } n \equiv 6 \pmod{12}, \\
+    n^2 & \text{if } n \equiv 2, 4, 8, 10 \pmod{12}, \\
+    (n - 1)^2 & \text{if } n \equiv 3, 9 \pmod{12}, \\
+    n^2 - 1 & \text{if } n \equiv 1, 11 \pmod{12}, \\
+    n^2 + 3 & \text{if } n \equiv 5, 7 \pmod{12}.
+  \end{cases}
+\]
+\end{proposition}
+
+\begin{proof}
+Unfolding $\pairOk(n, j_0, j_1)$ for fixed $j_0 \in \{0, \dots, n - 1\}$ yields
+the exact row cardinality
+$\rho_n(j_0) = |\{0 \le j_1 < n : \pairOk(n, j_0, j_1)\}|$:
+\begin{itemize}
+\item for $12 j_0 < 4 n$, $\pairOk$ holds if and only if
+  $7 n < 12 j_1 < 12 j_0 + 8 n$, giving
+  $\rho_n(j_0) = j_0 + \lfloor(8 n - 1)/12\rfloor - \lfloor 7 n/12 \rfloor$;
+\item for $4 n \le 12 j_0 < 5 n$, $\pairOk$ holds if and only if
+  $7 n < 12 j_1 < 12 n$ or $0 \le 12 j_1 < 12 j_0 - 4 n$, giving
+  $(n - 1 - \lfloor 7 n/12 \rfloor) + (j_0 - \lfloor 4 n/12 \rfloor) =
+  j_0 + \lfloor(8 n - 1)/12\rfloor - \lfloor 7 n/12 \rfloor$ since
+  $n - 1 - \lfloor 4 n/12 \rfloor = \lfloor(8 n - 1)/12\rfloor$;
+\item for $5 n < 12 j_0 < 11 n$ with $12 j_0 \ne 7 n$, $\pairOk$ holds if and
+  only if $12 j_0 - 4 n < 12 j_1 < 7 n$ and (when $12 j_0 > 7 n$)
+  $12 j_1 \ne 5 n$, giving
+  $\rho_n(j_0) = \lfloor(7 n - 1)/12\rfloor + \lfloor(4 n - 1)/12\rfloor
+  + 1 - j_0 - \ind_{12 \mid n \,\wedge\, 7 n < 12 j_0 < 9 n}$, since
+  $12 j_0 - 4 n < 5 n$ holds if and only if $12 j_0 < 9 n$;
+\item for $11 n < 12 j_0 < 12 n$, $\pairOk$ holds if and only if
+  $7 n < 12 j_1 < 12 j_0 - 4 n$, giving
+  $\rho_n(j_0) = j_0 - \lfloor 4 n/12 \rfloor - \lfloor 7 n/12 \rfloor - 1$;
+\item for $12 j_0 \in \{5 n, 7 n, 11 n\}$, $\rho_n(j_0) = 0$.
+\end{itemize}
+Writing $n = 12 q + r$ with $0 \le r < 12$, summing these arithmetic
+progressions over $j_0 \in [0, A)$, $[B, C)$, and $[E, n)$ where
+$A = \lfloor(5 n - 1)/12\rfloor + 1$, $B = \lfloor 5 n/12 \rfloor + 1$,
+$C = \lfloor(11 n - 1)/12\rfloor + 1$, and $E = \lfloor 11 n/12 \rfloor + 1$
+(and for $r = 0$, subtracting the omitted value $4 q - 1$ at $j_0 = 7 q$ plus
+the $2 q - 1$ unit deductions on $7 q < j_0 < 9 q$, so that
+$4 P(12 q) = 10 q (7 q - 3) + 2[(6 q - 1)(6 q - 2) - 2(4 q - 1) - 2(2 q - 1)]
++ 2(q - 1)(q - 2) = 144 q^2 - 96 q + 16 = (12 q - 4)^2$) yields the stated
+formula in all twelve residue classes modulo $12$.
+\end{proof}
+
+\subsection{Disjoint classification and count of triple concurrencies}\label{subsec:triplecount}
+
+For every triple $j = (j_0, j_1, j_2) \in \{0, \dots, n - 1\}^3$ and every
+permutation $(a, b, c)$ of $(0, 1, 2)$, we have
+\[
+  q_b(j) + q_c(j) \equiv 2 j_a \pmod{n},
+  \qquad
+  q_b(j) - q_c(j) \equiv 2(j_c - j_b) \pmod{n},
+\]
+together with the dihedral $D_3$ invariance of $\tripleOk(n, j)$ (on triples
+avoiding $5 n/12$ and $7 n/12$) under cyclic shifts
+$(j_0, j_1, j_2) \mapsto (j_1, j_2, j_0)$ and the reflection
+$(j_0, j_1, j_2) \mapsto
+((n - j_0) \bmod n,\, (n - j_2) \bmod n,\, (n - j_1) \bmod n)$, which sends
+$(q_0, q_1, q_2)$ to $((-q_0) \bmod n,\, (-q_2) \bmod n,\, (-q_1) \bmod n)$.
+
+\begin{theorem}[Triple concurrency decomposition;
+\leandecl{tripleOk\lu not\lu B2\lu B3}, \leandecl{card\lu A1},
+\leandecl{card\lu A2}, \leandecl{card\lu B1}, \leandecl{card\lu C},
+\leandecl{tripleCount\lu eq\lu sum}]\label{thm:triple}
+For every $n \ge 2$, no triple $j$ with $\tripleOk(n, j)$ satisfies
+condition~(3) or~(4) of Theorem~\ref{thm:sine3}, and the concurrent triples
+partition into four pairwise disjoint classes with total cardinality
+$T(n) = A_1(n) + A_2(n) + B_1(n) + C(n)$:
+\begin{enumerate}
+\item \emph{(Reflection-axis class $A_1$: $\exists a \in \Z/3\Z$ with
+  $2 q_a \equiv 0$ and $q_{a + 1} + q_{a + 2} \equiv 0 \pmod{n}$)}
+  \[
+    A_1(n) = \begin{cases}
+      3n/2 - 11 & \text{if } n \equiv 0 \pmod{12}, \\
+      3n/2 - 5 & \text{if } n \equiv 6 \pmod{12}, \\
+      3n/2 - 2 & \text{if } n \equiv 2, 4, 8, 10 \pmod{12}, \\
+      (n + 12 - (n \bmod 12))/4 & \text{if } n \equiv 5, 11 \pmod{12}, \\
+      (n - (n \bmod 12))/4 & \text{if } n \equiv 1, 3, 7, 9 \pmod{12}.
+    \end{cases}
+  \]
+\item \emph{(Antipodal class $A_2$: outside $A_1$, $\exists a \in \Z/3\Z$ with
+  $2 q_a \equiv 0 \pmod{n}$ and
+  $2((q_{a + 1} + n - q_{a + 2}) \bmod n) = n$)} One has $A_2(n) = 0$ if
+  $4 \nmid n$, and for $4 \mid n$,
+  \[
+    A_2(n) = \begin{cases}
+      3n/2 - 6 & \text{if } n \equiv 4, 20 \pmod{24}, \\
+      3n/2 - 12 & \text{if } n \equiv 8, 16 \pmod{24}, \\
+      3n/2 - 18 & \text{if } n \equiv 12 \pmod{24}, \\
+      3n/2 - 24 & \text{if } n \equiv 0 \pmod{24}.
+    \end{cases}
+  \]
+\item \emph{(Circumcircle class $B_1$: outside $A_1$, condition~(2) of
+  Theorem~\ref{thm:sine3})}
+  \[
+    B_1(n) = \begin{cases}
+      n/2 - 6 & \text{if } n \equiv 0 \pmod{12}, \\
+      n/2 - 3 & \text{if } n \equiv 6 \pmod{12}, \\
+      0 & \text{if } 6 \nmid n.
+    \end{cases}
+  \]
+\item \emph{(Sporadic pentagon-triangle class $C$: condition~(5) of
+  Theorem~\ref{thm:sine3})}
+  \[
+    C(n) = \begin{cases}
+      48 & \text{if } 60 \mid n, \\
+      0 & \text{if } 60 \nmid n.
+    \end{cases}
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+As in the proof of Proposition~\ref{prop:pair}, for
+$x, y \in \{0, \dots, n - 1\}$ with $12 x, 12 y \notin \{5 n, 7 n\}$, the
+relation $\pairOk(n, x, y)$ holds if and only if one of the following holds:
+(i)~$12 x < 4 n$ and $7 n < 12 y < 12 x + 8 n$;
+(ii)~$4 n \le 12 x < 5 n$ and either $7 n < 12 y$ or $12 y < 12 x - 4 n$;
+(iii)~$5 n < 12 x < 11 n$ and $12 x - 4 n < 12 y < 7 n$; or
+(iv)~$11 n < 12 x$ and $7 n < 12 y < 12 x - 4 n$.
+
+\emph{Elimination of conditions~(3) and~(4).} If $j$ satisfies
+$\tripleOk(n, j)$ and condition~(3) with $(a, b, c)$ and $\varepsilon = 1$,
+then $2 j_b \equiv q_a + q_c \equiv 5 n/6 \pmod{n}$ gives
+$12 j_b \in \{5 n, 11 n\}$ and $2(j_a - j_b) \equiv q_b - q_a \equiv n/3
+\pmod{n}$ gives $12 j_a \in \{n, 7 n\}$; for $\varepsilon = 2$,
+$2 j_b \equiv n/6 \pmod{n}$ similarly gives $12 j_b \in \{n, 7 n\}$ and
+$12 j_a \in \{5 n, 11 n\}$. Yet neither $\pairOk(n, u, v)$ nor
+$\pairOk(n, v, u)$ holds when $12 u \in \{n, 7 n\}$ and
+$12 v \in \{5 n, 11 n\}$ (for $12 u = n$ and $12 v = 11 n$, regime~(i) fails
+since $11 n \ge 9 n$ and regime~(iv) fails since $n \le 7 n$), contradicting
+$\tripleOk(n, j)$. Likewise, in condition~(4) with $n = 12 s$, both
+$2 j_a \equiv q_b + q_c$ and $2 j_c \equiv q_a + q_b \pmod{12 s}$ belong to
+$\{2 s, 10 s\}$, forcing $j_a, j_c \in \{s, 5 s, 7 s, 11 s\}$, and no ordered
+pair in $\{s, 5 s, 7 s, 11 s\}^2$ satisfies $\pairOk(12 s, \cdot, \cdot)$.
+
+\emph{Count of $A_1(n)$.} Let $S_a$ be the set of triples with
+$\tripleOk(n, j)$, $2 q_a \equiv 0 \pmod{n}$, and
+$q_{a + 1} + q_{a + 2} \equiv 0 \pmod{n}$, so $|S_a| = |S_0|$ by cyclic
+symmetry. For $j \in S_0$, $2 j_0 \equiv q_1 + q_2 \equiv 0 \pmod{n}$ gives
+$j_0 = 0$ or ($2 \mid n$ and $j_0 = n/2$), and $2(j_1 + j_2) \equiv 0 \pmod{n}$
+forces $j_1 + j_2 \in \{0, n/2, n, 3 n/2\}$. Testing (i)--(iv) shows that only
+$j_1 + j_2 = n$ survives: for $j_0 = 0$ and $j_2 = n - j_1$, $\tripleOk$ holds
+if and only if $7 n < 12 j_1 < 8 n$ (points on the exterior symmetry ray
+beyond $V_0$); for $2 \mid n$, $j_0 = n/2$, and $j_2 = n - j_1$, $\tripleOk$
+holds if and only if $2 n < 12 j_1 < 7 n$ and $12 j_1 \ne 5 n$ (points on the
+inward symmetry ray from $V_0$). Thus
+\[
+  |S_0| = \bigl(\lfloor(8 n - 1)/12\rfloor - \lfloor 7 n/12 \rfloor\bigr)
+    + \ind_{2 \mid n}\bigl(\lfloor(7 n - 1)/12\rfloor
+      - \lfloor 2 n/12 \rfloor - \ind_{12 \mid n}\bigr).
+\]
+For $a \ne b$, $S_a \cap S_b$ is empty when $n$ is odd and equals the singleton
+centroid triple $\{(n/2, n/2, n/2)\}$ when $n$ is even, yielding
+$A_1(n) = 3 |S_0| - 2\,\ind_{2 \mid n}$, which evaluates to~(1) in every
+residue class modulo $12$.
+
+\emph{Count of $A_2(n)$.} Let $S'_a$ consist of all $j \notin A_1$ with
+$\tripleOk(n, j)$, $2 q_a \equiv 0 \pmod{n}$, and
+$2((q_{a + 1} + n - q_{a + 2}) \bmod n) = n$. For $j \in S'_0$,
+$4(j_2 - j_1) \equiv 2(q_1 - q_2) \equiv n \pmod{2 n}$ forces $4 \mid n$ and
+$j_2 - j_1 \equiv \pm n/4 \pmod{n}$, while $2 q_0 \equiv 0 \pmod{n}$ forces
+$j_0 \equiv j_1 + j_2$ or $j_1 + j_2 + n/2 \pmod{n}$. Testing (i)--(iv) gives
+$j_0 = (2 j_1 + 3 n/4) \bmod n$ in every surviving case, with
+$j_2 = j_1 + n/4$ for $4 n < 12 j_1 < 5 n$ and $j_2 = j_1 - n/4$ for
+$5 n < 12 j_1 < 10 n$, parameterizing $S'_0$ bijectively by
+$j_1 \in \{0, \dots, n - 1\}$ with $4 n < 12 j_1 < 10 n$ and
+\[
+  24 j_1 \notin \{9 n,\ 10 n,\ 12 n,\ 14 n,\ 15 n,\ 16 n,\ 18 n\}.
+\]
+Here $24 j_1 \in \{10 n, 14 n, 16 n\}$ violate $\tripleOk$ (hitting
+$12 j_1 = 5 n$, $12 j_1 = 7 n$, and $12 j_2 = 5 n$, respectively),
+while $24 j_1 \in \{9 n, 12 n, 15 n, 18 n\}$ are precisely the triples lying in
+$A_1$ (with $j_0 = n/2$, $j_1 = n/2$, $j_0 = 0$, and $j_2 = n/2$, respectively,
+and the other two entries summing to $n$). The sets $S'_0, S'_1, S'_2$ are
+pairwise disjoint: for $j \in S'_0 \cap S'_1$, the congruences
+$j_2 - j_1 \equiv \pm n/4$, $j_0 - j_2 \equiv \pm n/4$, and
+$j_0 \equiv 2 j_1 + 3 n/4 \pmod{n}$ force $j_1 \in \{0, n/4, n/2, 3 n/4\}$, all
+excluded. For $4 \mid n$, the interval $4 n < 12 j_1 < 10 n$ contains $n/2 - 1$
+integers if $3 \mid n$ and $n/2$ if $3 \nmid n$, from which we remove
+$\{n/2, 3 n/4\}$ (always, $2$ points), $\{3 n/8, 5 n/8\}$ (when $8 \mid n$, $2$
+points), and $\{5 n/12, 7 n/12, 2 n/3\}$ (when $3 \mid n$, $3$ points);
+multiplying by $3$ gives~(2) modulo $24$.
+
+\emph{Count of $B_1(n)$.} Suppose $3 \mid n$, $\tripleOk(n, j)$, $j \notin A_1$,
+and $q_1 \equiv q_0 + \varepsilon n/3$, $q_2 \equiv q_0 + 2 \varepsilon n/3
+\pmod{n}$ with $\varepsilon \in \{1, 2\}$. Then
+$2(j_0 - j_1) \equiv \varepsilon n/3$ and
+$2(j_0 - j_2) \equiv 2 \varepsilon n/3 \pmod{n}$, which under (i)--(iv) forces
+$6 \mid n$ and restricts $j$ to the three cyclic shifts of
+$(t, t + n/3, t + n/6)$ with $3 n < 12 t < 5 n$ (intersections on the minor
+arcs of the circumcircle $|z| = 1$). Requiring $j \notin A_1$ deletes only the
+midpoint $t = n/3$ when $12 \mid n$, which yields $(n/3, 2 n/3, n/2) \in A_1$.
+The three cyclic shifts are disjoint because $t < t + n/6 < t + n/3$ identifies
+the unique minimum coordinate, giving
+$B_1(n) = 3(\lfloor(5 n - 1)/12\rfloor - \lfloor 3 n/12 \rfloor -
+\ind_{12 \mid n}) = 3(n/6 - 1 - \ind_{12 \mid n})$, which is~(3). Moreover,
+$B_1$ is disjoint from $A_2$ because $q_{a + 1} - q_{a + 2} \equiv \pm n/3
+\not\equiv n/2 \pmod{n}$ on $B_1$.
+
+\emph{Count of $C(n)$.} If $60 \nmid n$, then $C(n) = 0$. Let $n = 60 s$ with
+$s \ge 1$. For any $j$ in class $C$, each $q_k(j)$ is an odd multiple of $s$,
+so $q_{k + 1}(j) + q_{k + 2}(j)$ is an even multiple of $s$; since
+$2 j_k \in \{q_{k + 1} + q_{k + 2},\, q_{k + 1} + q_{k + 2} \pm 60 s\}$ and
+$60 s$ is an even multiple of $s$, each $j_k$ has the form $t_k s$ with
+$t_k \in \{0, \dots, 59\}$. By homogeneity of $\tripleOk(60 s, s \cdot t)$ and
+$q_k(s \cdot t) = s\, q_k(t)$, scaling by $s$ maps class $C$ at $n = 60$
+bijectively onto class $C$ at $n = 60 s$. At $n = 60$ with $(a, b, c) =
+(0, 1, 2)$, each of the $8$ triples in
+$\{3, 27\} \times \{39, 51\} \times \{5, 25\}$ fixes $(t_0, t_1, t_2) \bmod 30$
+subject to $t_1 + t_2 - t_0 \equiv q_0 \pmod{60}$, and intersecting with
+$\tripleOk(60, t)$ leaves exactly four positive seeds $t \mapsto q(t)$:
+\begin{align*}
+  (8, 44, 27) &\mapsto (3, 51, 25), &
+  (28, 16, 39) &\mapsto (27, 51, 5), \\
+  (32, 26, 33) &\mapsto (27, 39, 25), &
+  (52, 34, 21) &\mapsto (3, 39, 5).
+\end{align*}
+In the negative branch $\{33, 57\} \times \{9, 21\} \times \{35, 55\}$,
+intersecting with $\tripleOk(60, t)$ likewise leaves exactly four seeds:
+\begin{align*}
+  (22, 46, 33) &\mapsto (57, 9, 35), &
+  (28, 34, 27) &\mapsto (33, 21, 35), \\
+  (32, 14, 51) &\mapsto (33, 9, 55), &
+  (38, 26, 9) &\mapsto (57, 21, 55).
+\end{align*}
+Under the six operations of $D_3$, the three cyclic shifts induce even
+permutations of $(a, b, c)$ preserving each branch, while the reflection
+$(t_0, t_1, t_2) \mapsto (60 - t_0, 60 - t_2, 60 - t_1)$ composed with cyclic
+shifts induces odd permutations of $(a, b, c)$ and exchanges the two branches.
+Since $\{3, 27\}$, $\{39, 51\}$, $\{5, 25\}$, $\{33, 57\}$, $\{9, 21\}$, and
+$\{35, 55\}$ are pairwise disjoint, these $8$ seeds generate $6 \times 8 = 48$
+distinct triples exhausting $C(60)$. Finally, $C$ is disjoint from
+$A_1 \cup A_2$ because $2 q_k(j) \not\equiv 0 \pmod{60 s}$ for every $k$, and
+disjoint from $B_1$ because $5 s \mid q_c(j)$ and $5 s \mid 20 s = n/3$ while
+$5 s \nmid q_a(j)$.
+\end{proof}
+
+\subsection{Proofs of Theorems~\ref{thm:closed} and~\ref{thm:rec}}\label{subsec:mainproofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:closed}]
+For $n = 1$, Proposition~\ref{prop:one} gives
+$4 a(1) = 4 = 3(1)^2 + 11(1) - 10$. For $n \ge 2$, Theorem~\ref{thm:euler} and
+Theorem~\ref{thm:triple} yield
+\[
+  4 a(n) = 4\bigl(3 n - 2 - 3\,\ind_{12 \mid n}\bigr)
+    + 3\bigl(4 P(n)\bigr)
+    - 4\bigl(A_1(n) + A_2(n) + B_1(n) + C(n)\bigr).
+\]
+Substituting Proposition~\ref{prop:pair} and Theorem~\ref{thm:triple} verifies
+all fourteen rows of Table~\ref{tab:coeffs}:
+\begin{itemize}
+\item For odd $n$, we have $A_2(n) = B_1(n) = C(n) = 0$ and
+  $4 a(n) = 12 n - 8 + 3(4 P(n)) - 4 A_1(n)$, giving
+  $12 n - 8 + 3(n^2 - 1) - (n - 1) = 3 n^2 + 11 n - 10$ for
+  $n \equiv 1 \pmod{12}$,
+  $12 n - 8 + 3(n^2 - 1) - (n + 1) = 3 n^2 + 11 n - 12$ for
+  $n \equiv 11 \pmod{12}$,
+  $12 n - 8 + 3(n^2 + 3) - (n + 7) = 3 n^2 + 11 n - 6$ for
+  $n \equiv 5 \pmod{12}$,
+  $12 n - 8 + 3(n^2 + 3) - (n - 7) = 3 n^2 + 11 n + 8$ for
+  $n \equiv 7 \pmod{12}$,
+  $12 n - 8 + 3(n - 1)^2 - (n - 3) = 3 n^2 + 5 n - 2$ for
+  $n \equiv 3 \pmod{12}$, and
+  $12 n - 8 + 3(n - 1)^2 - (n - 9) = 3 n^2 + 5 n + 4$ for
+  $n \equiv 9 \pmod{12}$.
+\item For $n \equiv 2, 10 \pmod{12}$, we obtain
+  $12 n - 8 + 3 n^2 - 4(3 n/2 - 2) = 3 n^2 + 6 n$.
+\item For $n \equiv 6 \pmod{12}$, we obtain
+  $12 n - 8 + 3(n^2 - 2 n) - 4(3 n/2 - 5) - 4(n/2 - 3) = 3 n^2 - 2 n + 24$.
+\item For $n \equiv 4, 8 \pmod{12}$, we obtain
+  $12 n - 8 + 3 n^2 - 4(3 n/2 - 2) - 4 A_2(n) = 3 n^2 + c(n)$ with $c(n) = 24$
+  when $n \equiv 4, 20 \pmod{24}$ and $c(n) = 48$ when
+  $n \equiv 8, 16 \pmod{24}$.
+\item For $n \equiv 0 \pmod{12}$, we obtain
+  $4(3 n - 5) + 3(n - 4)^2 - 4(3 n/2 - 11) - 4(n/2 - 6) - 4 A_2(n) -
+  192\,\ind_{60 \mid n} = (3 n^2 - 20 n + 96) - (6 n - d_{24}(n)) -
+  192\,\ind_{60 \mid n}$, where $d_{24}(n) = 72$ for $n \equiv 12 \pmod{24}$
+  (giving $168$, or $168 - 192 = -24$ when $n \equiv 60 \pmod{120}$) and
+  $d_{24}(n) = 96$ for $n \equiv 0 \pmod{24}$ (giving $192$, or
+  $192 - 192 = 0$ when $n \equiv 0 \pmod{120}$). \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rec}]
+Let $n \ge 77$ (in particular $n > 78$), so $n - d \ge 1$ for every
+$d \in \{0, 4, 12, 16, 60, 64, 72, 76\}$, and apply the backward-shift operator
+\[
+  L = (I + S^4)(I - S^{12})(I - S^{60})
+    = I + S^4 - S^{12} - S^{16} - S^{60} - S^{64} + S^{72} + S^{76}
+\]
+to~\eqref{eq:closed}. For the quadratic term,
+$(I - S^{60})(n^2) = 120 n - 3600$, $(I - S^{12})(120 n - 3600) = 1440$, and
+$(I + S^4)(1440) = 2880$, so $L(3 n^2) = 3 \cdot 2880 = 4 \cdot 2160$. For the
+linear term, since $b$ has period $12$, $(I - S^{60})(b(n) n) = 60\, b(n)$ has
+period $12$ and is annihilated by $I - S^{12}$, giving $L(b(n) n) = 0$. For the
+constant term, write
+\[
+  c(n) = c_{12}(n) + 12\,(-1)^{n/4}\,\ind_{4 \mid n} - 192\,\ind_{60 \mid n},
+\]
+where $c_{12}(n)$ has period $12$ (agreeing with $c(n)$ when $4 \nmid n$, equal
+to $36$ when $n \equiv 4, 8 \pmod{12}$, and equal to $180$ when
+$n \equiv 0 \pmod{12}$). Both $c_{12}(n)$ and $-192\,\ind_{60 \mid n}$ are
+annihilated by $I - S^{60}$, while $12\,(-1)^{n/4}\,\ind_{4 \mid n}$ is
+annihilated by $I + S^4$, so $L(c(n)) = 0$. Thus $4\,(L a)(n) = 4 \cdot 2160$,
+hence $(L a)(n) = 2160$, which rearranges to~\eqref{eq:rec}.
+\end{proof}
+
+\section{Overview of the Lean 4 formalization}\label{sec:lean}
+
+The complete proof is formalized in the self-contained Lean~4 module
+\texttt{OeisA338122.lean} ($9{,}128$ lines, $212$ declarations, comprising five
+tactic-free public definitions, two exported theorems, and $205$ private helper
+declarations), with only the three Mathlib imports
+\texttt{Mathlib.\allowbreak Analysis.\allowbreak Convex.\allowbreak Topology},
+\texttt{Mathlib.\allowbreak RingTheory.\allowbreak Polynomial.\allowbreak Cyclotomic.\allowbreak Roots},
+and \texttt{Mathlib.\allowbreak SetTheory.\allowbreak Cardinal.\allowbreak Finite}. No
+computational reflection tactics, custom axioms, heartbeat overrides, or
+unfinished proofs are used; kernel axiom verification at lines $9119$ and
+$9126$ confirms that both exported theorems depend solely on \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:lean}
+records all public declarations in the namespace \texttt{OeisA338122}.
+
+\begin{table}[ht]
+\centering
+\caption{Public declarations in \texttt{OeisA338122.lean} (namespace
+\texttt{OeisA338122}).}\label{tab:lean}
+\begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{3.05in}@{}}
+\toprule
+Declaration & Line & Mathematical content \\
+\midrule
+\leandecl{rootPoint} & $43$ & Circle division point $\omega(m, i) = \exp((2\pi i/m)\ii)$ \\
+\leandecl{trace} & $48$ & Closed planar union $\mathcal{T}_n \subseteq \C$ of the $3 n$ truncated rays \\
+\leandecl{regionCount} & $55$ & Region count $a(n) = |\pi_0(\C \setminus \mathcal{T}_n)| \in \Z$ \\
+\leandecl{linearCoeff} & $8853$ & Period-$12$ linear coefficient $b(n)$ of Table~\ref{tab:coeffs} \\
+\leandecl{constCoeff} & $8863$ & Period-$120$ constant coefficient $c(n)$ of Table~\ref{tab:coeffs} \\
+\leandecl{regionCount\lu closed\lu form} & $8888$ & Theorem~\ref{thm:closed}: $4 a(n) = 3 n^2 + b(n) n + c(n)$ for all $n \ge 1$ \\
+\leandecl{oeis\lu a338122} & $8998$ & Theorem~\ref{thm:rec}: order-$76$ recurrence of OEIS A338122 for all $n > 78$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{Blo20a}
+L.~Blomberg, \emph{Sequence A338122 in The On-Line Encyclopedia of Integer
+Sequences}, published electronically at \url{https://oeis.org/A338122},
+October~11, 2020; conjectured closed form and recurrence added October~25,
+2020.
+
+\bibitem{Blo20b}
+L.~Blomberg, \emph{Sequence A338123 in The On-Line Encyclopedia of Integer
+Sequences}, published electronically at \url{https://oeis.org/A338123},
+October~11, 2020.
+
+\bibitem{Blo20c}
+L.~Blomberg, \emph{Sequence A338124 in The On-Line Encyclopedia of Integer
+Sequences}, published electronically at \url{https://oeis.org/A338124},
+October~11, 2020.
+
+\bibitem{CJ76}
+J.~H. Conway and A.~J. Jones, \emph{Trigonometric diophantine equations (On
+vanishing sums of roots of unity)}, Acta Arith.\ \textbf{30} (1976), no.~3,
+229--240, doi:10.4064/aa-30-3-229-240.
+
+\bibitem{Fri26}
+S.~Fried, \emph{Proofs of ten conjectures from the OEIS}, J.~Integer Seq.\
+\textbf{29} (2026), Article 26.1.8.
+
+\bibitem{LL00}
+T.~Y. Lam and K.~H. Leung, \emph{On vanishing sums of roots of unity},
+J.~Algebra \textbf{224} (2000), no.~1, 91--109, doi:10.1006/jabr.1999.8089.
+
+\bibitem{Man65}
+H.~B. Mann, \emph{On linear relations between roots of unity}, Mathematika
+\textbf{12} (1965), no.~2, 107--117, doi:10.1112/S0025579300005210.
+
+\bibitem{PR98}
+B.~Poonen and M.~Rubinstein, \emph{The number of intersection points made by
+the diagonals of a regular polygon}, SIAM J.~Discrete Math.\ \textbf{11}
+(1998), no.~1, 135--156, doi:10.1137/S0895480195281246.
+
+\bibitem{Zas75}
+T.~Zaslavsky, \emph{Facing up to arrangements: face-count formulas for
+partitions of space by hyperplanes}, Mem.\ Amer.\ Math.\ Soc.\ \textbf{1}
+(1975), no.~154, doi:10.1090/memo/0154.
+
+\end{thebibliography}
+
+\end{document}
